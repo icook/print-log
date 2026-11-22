@@ -10,8 +10,8 @@ tools/fab/
   models/
     __init__.py     MODELS registry: name -> function returning the part
     clip.py         straight snap-in clip for one round cable (prototype)
-    bend.py            door-frame turn and the inside corner of a room
-    outside_corner.py  the turn round a corner that sticks out: a wall corner, a door casing's block
+    bend.py            door-frame turn and the inside corner
+    outside_corner.py  the turn round the corner block at the top of a door casing
     mount.py           key and socket that fix an adornment to a guide
     relief.py          shared pieces for the relief figures (snail.py, inchworm.py)
   tests/            one file per model
@@ -46,8 +46,7 @@ dotf fab export    # build/clip.step, build/clip.stl
 | `bird-clip` | Prototype, NOT DIMENSIONALLY VALIDATED, look not yet judged | The clip with a 22 x 10.6 mm bird silhouette standing 2.4 mm off the wall above the cable. Prints tail down with no supports. |
 | `demo-plate` | Layout only | Clips for a 5.6, 6.0 and 6.4 mm cable (one, two and three notches in the back) and the bird clip, in a row for one print. Issue #65. |
 | `turn` | Prototype, NOT DIMENSIONALLY VALIDATED | Quarter turn on one wall, for a door frame. 31 x 31 x 7.7 mm, flat back. A cove with a lip, not a snap clip: see `models/bend.py`. |
-| `inside-corner` | Prototype, NOT DIMENSIONALLY VALIDATED | Inside corner of a room. 22 mm along each wall, a flat on each for tape, 7.7 mm tall. The cable drops into a trough and crosses the corner about 18 mm out from it. Two sockets in the top. The cable pulls it toward the room, so the tape carries the load. |
-| `wall-corner` | Prototype, NOT DIMENSIONALLY VALIDATED | Wall corner that sticks out. The door corner's shape with other numbers: taped to both walls, 44 mm along each, 7.7 mm tall. The cable arrives as far off the wall as the straight clips hold it and swings 16 mm out at the corner. Cut back 2 mm at the corner for a bead. Two sockets in the top. |
+| `inside-corner` | Prototype, NOT DIMENSIONALLY VALIDATED | The cable turns in the angle between two surfaces and the part fills the angle. 22 x 22 x 7.7 mm; the cable drops into a trough and crosses about 18 mm out from the corner. Two placements. Wall corner, where two walls meet: underside down, a flat on each leg taped to each wall. Door foot, where the baseboard meets the casing: on its back, back taped to the wall. Two sockets in the top. The cable pulls it away from the corner, so the tape carries the load. |
 | `door-corner` | Prototype, NOT DIMENSIONALLY VALIDATED | Fits against the corner block at the top of a door casing and carries the cable round it. The cable enters and leaves 1.2 mm from the block and swings 15 mm out at the corner. 60 x 60 x 7.7 mm crescent, flat back, one groove. A cove with a lip round the corner, a ramp and a clasp on each side; nothing flexes. One print fits both upper corners. Two sockets in the face toward the room. |
 | `mount-key` | Prototype, NOT DIMENSIONALLY VALIDATED | The loose key that joins an adornment to a guide. 4.6 x 6.4 x 1.2 mm, printed flat. Reprint it to tune the fit. |
 | `snail` | Prototype, NOT DIMENSIONALLY VALIDATED, look not yet judged | Relief figure, 28 x 16 x 7.5 mm: a domed shell with a spiral groove on a rounded body. Keyed onto a guide by the socket in its back, or taped to the wall above the cable with its scooped bottom edge resting on it. Prints on its back, no supports. |
@@ -69,10 +68,11 @@ ribs 0.1 mm proud of the slot crush. A guide with no figure shows two small slot
 
 - A guide's sockets run beside the wall or casing, 1.5 mm from it. A figure's socket is 2 mm
   above its bottom edge, so the figure sits with its bottom edge toward that wall or casing.
-- On the door corner the top face is toward the room, so the figure faces the room. On the
-  two room corners the top face is toward the ceiling, so the figure lies flat on the guide.
+- On the door corner, and on an inside corner at a door's foot, the top face is toward the
+  room, so the figure faces the room. On an inside corner where two walls meet, the top face
+  is toward the ceiling, so the figure lies flat on the guide.
 - On the inside corner only one of the two sockets suits a given figure: the one that points
-  its longer end away from the other wall.
+  its longer end away from the other wall or the casing.
 - New figures: cut the socket with `relief.socketed`. Geometry and reasons are in
   `models/mount.py`.
 

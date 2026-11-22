@@ -8,7 +8,6 @@ MODELS = {
     "demo-plate": demo_plate.make,
     "turn": bend.turn,
     "inside-corner": bend.concave_corner,
-    "wall-corner": outside_corner.wall_corner,
     "door-corner": outside_corner.make,
     "mount-key": mount.key,
     "snail": snail.make,

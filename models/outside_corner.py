@@ -2,13 +2,8 @@
 
 PROTOTYPE - NOT DIMENSIONALLY VALIDATED. Nothing here has been printed or tried on the cable.
 
-One shape, used two ways:
-    door corner   The corner block at the top of a door casing. The part is stuck to the wall by
-                  its back and fits against the block's two faces. make()
-    wall corner   A wall corner that sticks out into the room. The same shape turned so that its
-                  back is its underside; it is stuck to the two walls by the faces that would
-                  fit against the block. wall_corner()
-Below, "the block" is whichever of the two the cable goes round.
+Made for the corner block at the top of a door casing: the part is stuck to the wall by its back
+and fits against the block's two faces. Below, "the block" is what the cable goes round.
 
 The cable cannot follow the corner, because Cat6 wants a bend no tighter than four cable
 diameters, so it has to swing out round it. This part shapes that whole swing, so the cable
@@ -35,7 +30,7 @@ Two sockets in the top of the lobe, one beside each face of the block, take an a
 mount.py.
 
 Coordinates (millimetres):
-    z = 0   the flat face the part is printed on: the back (door) or the underside (wall)
+    z = 0   the flat back, the face that is printed on and stuck to the wall
     The block's corner is the z axis and the block fills x > 0, y < 0. For a door this is the
     upper left corner, seen from the room. The main arc's axis is inside the block, at
     (inset, -inset). The part is its own mirror image across the diagonal, so the same print
@@ -58,12 +53,9 @@ DIAGONAL = Plane(origin=(0, 0, 0), z_dir=(1, 1, 0))  # mirror plane through the 
 
 @dataclass(frozen=True)
 class OutsideCornerParams:
-    """The defaults are the door corner. WALL_CORNER, below, is the wall corner."""
-
     bend: BendParams = field(default_factory=BendParams)
     apex_t: float = 1.8  # material at the block's corner, on the diagonal; sets how far out the cable swings
-    gap: float = 0.5  # clearance to the block's two faces, for paint and caulk; 0 if taped to them
-    relief: float = 0.0  # cut-back at the block's corner, for a wall's corner bead
+    gap: float = 0.5  # clearance to the block's two faces, for paint and caulk
     run_gap: float = 1.2  # between the block's face and the cable where the cable enters and leaves
     clasp_len: float = 8.0  # length of each clasp, along the cable
     rings: int = 1  # grooves in the top of the lobe, echoing the rings turned into a casing's block
@@ -75,7 +67,7 @@ class OutsideCornerParams:
         b = self.bend
         if self.inset <= 0:
             raise ValueError("apex_t this large puts the main arc's axis outside the block")
-        if self.apex_t - self.relief < 1.2:
+        if self.apex_t < 1.2:
             raise ValueError("under 1.2 mm at the block's corner is too thin to print")
         if self.run_gap < self.lip_cover + 0.2:
             raise ValueError("run_gap too small: the cable cannot pass the clasp's lip")
@@ -163,15 +155,6 @@ class OutsideCornerParams:
         return b.centre_r - b.bore_r
 
 
-# A wall corner: taped to the walls, so no gap; cut back for the corner bead, with more material
-# at the corner to allow it; the cable as far off the wall as the baseline clips hold it; and no
-# grooves, since the top faces the ceiling.
-_B = BendParams()
-WALL_CORNER = OutsideCornerParams(
-    apex_t=3.2, gap=0.0, relief=2.0, run_gap=_B.standoff - _B.cable_d / 2, rings=0
-)
-
-
 def sockets(p: OutsideCornerParams = OutsideCornerParams()) -> list[Location]:
     """Where the two adornment sockets are: in the lobe's top, beside each face of the block."""
     left = Pos(p.inset - p.socket_r, -p.inset, p.bend.top_h) * Rot(0, 0, 90) * Rot(180, 0, 0)
@@ -214,13 +197,7 @@ def make(p: OutsideCornerParams = OutsideCornerParams()) -> Part:
     ramp = Pos(*p.ramp_centre, 0) * _ramp(p)
     part = Pos(p.inset, -p.inset, 0) * _lobe(p) + ramp + ramp.mirror(DIAGONAL)
     block = Pos(-p.gap, p.gap) * Rot(0, 0, -90) * Rectangle(FAR, FAR, align=MIN)
-    if p.relief:
-        block += Pos(-p.gap, p.gap) * Circle(p.relief)
     part -= extrude(block, p.bend.top_h)
     for at in sockets(p):
         part -= at * socket(MOUNT.guide_depth)
     return part
-
-
-def wall_corner() -> Part:
-    return make(WALL_CORNER)

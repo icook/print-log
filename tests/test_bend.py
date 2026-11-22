@@ -85,6 +85,14 @@ def test_concave_corner_has_a_flat_on_each_wall():
     assert sum(f.area for f in part.faces() if abs(f.center().Y) < TOL) == pytest.approx(flat, abs=0.01)
 
 
+def test_concave_corner_has_a_flat_back_for_the_door_foot():
+    """At a door's foot it lies on its back, and the back is what is stuck to the wall."""
+    part = concave_corner()
+    back = sum(f.area for f in part.faces() if abs(f.center().Z) < TOL)
+    assert back > 300
+    assert back > 2 * (P.concave_leg - P.apex_relief) * P.top_h  # more to tape than both wall flats together
+
+
 def test_concave_corner_is_no_longer_than_a_palm():
     assert 20 < P.concave_leg < 25
 

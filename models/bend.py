@@ -14,12 +14,17 @@ the baseline and fits the cable: a 6.05 mm bore with its axis 4.525 mm off the w
 
     turn             The cable stays on one wall and turns in the plane of that wall, as at the
                      foot and the top corners of a door frame. Flat back, stuck to the wall.
-    concave_corner   The cable passes from one wall to the next through an inside corner of the
-                     room. Two flats, one stuck to each wall, on the outside of the bend. The
-                     cable pulls toward the room, so here the tape carries the load. Two
-                     sockets in its top take an adornment: see mount.py.
+    concave_corner   An inside corner: the cable turns in the angle between two surfaces and
+                     the part fills that angle, on the outside of the bend. The cable pulls
+                     away from the corner, so here the tape carries the load. Two sockets in
+                     its top take an adornment: see mount.py. It goes in two places:
+                       wall corner   where two walls meet. Its underside is down and a flat on
+                                     each leg is stuck to each wall.
+                       door foot     where the baseboard meets a door casing. It lies on its
+                                     back, which is stuck to the wall, with one leg on the
+                                     baseboard and the other against the casing.
 
-A corner that sticks out, of a wall or of a door casing, is in outside_corner.py.
+The corner that sticks out at the top of a door casing is in outside_corner.py.
 
 Cat6 wants a bend no tighter than four cable diameters, so the cable cannot follow a corner
 closely: it cuts across a concave corner.
@@ -28,8 +33,7 @@ Section coordinates, used by every helper below (millimetres):
     r   distance from the bend axis; the inside of the bend is toward smaller r
     h   along the bend axis, from the face the part is printed on
 
-Print orientation: as modelled, z up. The turn prints on its back; the concave corner prints on
-its underside, the way it sits on the wall. The lip is the only overhang and stops at 45 degrees,
+Print orientation: as modelled, z up, on the flat z = 0 face. The lip is the only overhang and stops at 45 degrees,
 so neither needs supports.
 """
 
