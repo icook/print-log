@@ -3,11 +3,12 @@
 PROTOTYPE - NOT DIMENSIONALLY VALIDATED. The defaults assume a nominal 6.0 mm cable. Nobody has
 fitted a printed one to the real cable yet, so treat every number here as a starting guess.
 
-Mounting: adhesive only, foam mounting tape or hot glue on the flat back. The back is as wide as
-the ring so it stays hidden behind the cable, and gets its area from length along the cable.
+Mounting: adhesive only, foam mounting tape or hot glue on the flat back, stuck to the wall just
+above the baseboard. The back is as wide as the ring so it stays hidden behind the cable, and
+gets its area from length along the cable. The cable axis sits one ring radius off the wall.
 
 Coordinates (millimetres):
-    y = 0   back face, the flat that is stuck to the baseboard
+    y = 0   back face, the flat that is stuck to the wall
     +y      away from the wall; the cable snaps in from this side
     z       along the cable; also the print direction
 
