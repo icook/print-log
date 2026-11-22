@@ -39,8 +39,13 @@ dotf fab export    # build/clip.step, build/clip.stl
 | Model | State | Notes |
 | --- | --- | --- |
 | `clip` | Prototype, NOT DIMENSIONALLY VALIDATED | Nominal 6.0 mm cable. Flat back for foam tape or hot glue, 8.8 x 12 mm at the defaults. Prints with the C profile flat on the bed. |
+| `bird-clip` | Prototype, NOT DIMENSIONALLY VALIDATED, look not yet judged | The clip with a 22 x 10.6 mm bird silhouette standing 2.4 mm off the wall above the cable. Prints tail down with no supports. |
+| `demo-plate` | Layout only | Clips for a 5.6, 6.0 and 6.4 mm cable (one, two and three notches in the back) and the bird clip, in a row for one print. Issue #65. |
 
 ## Printing
 
 Open the STL in Bambu Studio, choose the real printer and filament, check the layer preview, and
 send it by hand. Printer and filament details: see issue #56.
+
+`demo-plate.stl` arrives as a single object. Right-click it and choose Split, To Objects, to move
+or drop a part.

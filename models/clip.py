@@ -20,15 +20,19 @@ from dataclasses import dataclass
 from math import sqrt
 
 from build123d import (
+    Box,
     BuildSketch,
     Circle,
     Locations,
     Mode,
     Part,
+    Pos,
     Rectangle,
     extrude,
     fillet,
 )
+
+MARK_W, MARK_DEPTH, MARK_LEN, MARK_PITCH = 1.2, 0.8, 1.5, 2.4
 
 
 @dataclass(frozen=True)
@@ -41,6 +45,7 @@ class ClipParams:
     base_w: float | None = None  # flat back width; None = ring width, the most the cable hides
     base_t: float = 1.2  # thickness of the flat back
     lip_r: float = 0.4  # rounding on the mouth, a lead-in for the cable
+    marks: int = 0  # notches in the back at the top end, to tell sizes apart after printing
 
     def __post_init__(self) -> None:
         if not 0 < self.opening < self.cable_d:
@@ -49,6 +54,8 @@ class ClipParams:
             raise ValueError("wall under 0.8 mm is less than two 0.4 mm perimeters")
         if self.lip_r >= self.wall / 2:
             raise ValueError("lip_r must be under half the wall or the lip rounds away to nothing")
+        if self.marks and (self.marks - 1) * MARK_PITCH + MARK_W > self.back_w - 1:
+            raise ValueError("too many marks to fit across the back")
 
     @property
     def bore_r(self) -> float:
@@ -85,4 +92,9 @@ def make(p: ClipParams = ClipParams()) -> Part:
         bore_corner_y = cy + sqrt(p.bore_r**2 - (p.opening / 2) ** 2)
         lips = [v for v in profile.vertices() if v.Y > bore_corner_y - 1e-6]
         fillet(lips, p.lip_r)
-    return extrude(profile.sketch, p.length)
+    part = extrude(profile.sketch, p.length)
+    # Size marks: hidden by the tape once installed, readable while the clips are loose.
+    for i in range(p.marks):
+        x = (i - (p.marks - 1) / 2) * MARK_PITCH
+        part -= Pos(x, 0, p.length) * Box(MARK_W, 2 * MARK_DEPTH, 2 * MARK_LEN)
+    return part

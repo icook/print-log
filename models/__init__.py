@@ -1,7 +1,9 @@
-"""Model registry: name -> zero-argument function returning the part at its default parameters."""
+"""Model registry: name -> zero-argument function returning the shape at its default parameters."""
 
-from . import clip
+from . import bird_clip, clip, demo_plate
 
 MODELS = {
     "clip": clip.make,
+    "bird-clip": bird_clip.make,
+    "demo-plate": demo_plate.make,
 }

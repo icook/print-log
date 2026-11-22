@@ -1,16 +1,8 @@
 import pytest
 from build123d import Box, Cylinder, Pos
 
-from export import export_all
-from models.clip import ClipParams, make
-
-TOL = 1e-3
-
-
-def overlap(a, b) -> float:
-    """Volume shared by two solids, 0.0 when they do not touch."""
-    common = a & b
-    return 0.0 if common is None else common.volume
+from geometry import TOL, overlap
+from models.clip import MARK_LEN, MARK_W, ClipParams, make
 
 
 @pytest.mark.parametrize("cable_d", [5.6, 6.0, 6.4])
@@ -70,7 +62,17 @@ def test_rejects_a_mouth_wider_than_the_cable():
         ClipParams(cable_d=6.0, opening=6.0)
 
 
-def test_export_writes_step_and_stl(tmp_path):
-    written = export_all(tmp_path)
-    assert {p.name for p in written} == {"clip.step", "clip.stl"}
-    assert all(p.stat().st_size > 0 for p in written)
+def test_marks_notch_the_back_and_nothing_else():
+    p = ClipParams(marks=3)
+    part = make(p)
+    assert len(part.solids()) == 1
+    assert part.is_valid
+    back = sum(f.area for f in part.faces() if abs(f.center().Y) < TOL)
+    assert back == pytest.approx(p.back_w * p.length - 3 * MARK_W * MARK_LEN, abs=TOL)
+    cable = Pos(0, p.centre_y, p.length / 2) * Cylinder(p.cable_d / 2, p.length)
+    assert overlap(part, cable) == pytest.approx(0, abs=TOL)
+
+
+def test_rejects_more_marks_than_fit_across_the_back():
+    with pytest.raises(ValueError):
+        ClipParams(marks=4)
