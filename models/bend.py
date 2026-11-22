@@ -59,8 +59,6 @@ class BendParams:
             raise ValueError("bend_r under four cable diameters is too tight for Cat6")
         if not 0 < self.lip_wrap <= 45:
             raise ValueError("lip_wrap over 45 degrees needs supports; 0 or less holds nothing")
-        if self.trough_mouth < self.cable_d + 0.2:
-            raise ValueError("drop_in too small: the cable cannot pass the lip into the trough")
         if self.apex_t - self.apex_relief < 1.2:
             raise ValueError("apex_relief leaves under 1.2 mm of the convex corner's apex")
 
@@ -118,7 +116,7 @@ class BendParams:
         return (self.centre_r - self.bore_r - self.apex_t) / sqrt(2)
 
 
-def _void(p: BendParams, r_out: float) -> Sketch:
+def void(p: BendParams, r_out: float) -> Sketch:
     """What is cut from a solid section to leave the cove and its lip, out as far as r_out."""
     above = p.top_h + 1
     cove = Pos(p.centre_r, p.centre_h) * Circle(p.bore_r)
@@ -127,7 +125,7 @@ def _void(p: BendParams, r_out: float) -> Sketch:
     return cove + beside + over
 
 
-def _swept(section: Sketch, arc: float) -> Part:
+def swept(section: Sketch, arc: float) -> Part:
     """Sweep a section, drawn as (r, h), around the z axis."""
     return revolve(Plane.XZ * section, Axis.Z, arc)
 
@@ -136,15 +134,17 @@ def turn(p: BendParams = BendParams()) -> Part:
     """Quarter turn on one wall. The back, on z = 0, is stuck to the wall; the bend axis is z."""
     r_out = p.centre_r + p.bore_r  # the back reaches as far as the cable hides it
     block = Pos(p.fence_r, 0) * Rectangle(r_out - p.fence_r, p.top_h, align=MIN)
-    return _swept(block - _void(p, r_out), 90)
+    return swept(block - void(p, r_out), 90)
 
 
 def concave_corner(p: BendParams = BendParams()) -> Part:
     """Inside corner of a room. The walls are the planes x = 0 and y = 0; the room is +x, +y."""
+    if p.trough_mouth < p.cable_d + 0.2:
+        raise ValueError("drop_in too small: the cable cannot pass the lip into the trough")
     c, leg = p.concave_centre, p.concave_leg
     foot = Rectangle(leg, leg, align=MIN) - Pos(c, c) * Circle(p.fence_r)
     foot -= Polygon((0, 0), (p.apex_relief, 0), (0, p.apex_relief), align=None)
-    return extrude(foot, p.top_h) - Pos(c, c, 0) * _swept(_void(p, p.trough_r), 360)
+    return extrude(foot, p.top_h) - Pos(c, c, 0) * swept(void(p, p.trough_r), 360)
 
 
 def convex_corner(p: BendParams = BendParams()) -> Part:
@@ -154,4 +154,4 @@ def convex_corner(p: BendParams = BendParams()) -> Part:
     foot = (axis * Circle(p.centre_r)) & (axis * Rectangle(FAR, FAR, align=MIN))
     foot -= Rectangle(FAR, FAR, align=MAX)
     foot -= Circle(p.apex_relief)
-    return extrude(foot, p.top_h) - Pos(-d, -d, 0) * _swept(_void(p, p.centre_r + FAR), 360)
+    return extrude(foot, p.top_h) - Pos(-d, -d, 0) * swept(void(p, p.centre_r + FAR), 360)

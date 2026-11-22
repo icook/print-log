@@ -11,6 +11,7 @@ tools/fab/
     __init__.py     MODELS registry: name -> function returning the part
     clip.py         straight snap-in clip for one round cable (prototype)
     bend.py         corner and door-frame guides
+    door_corner.py  the turn round a door casing's corner block
     relief.py       shared pieces for the relief figures (snail.py, inchworm.py)
   tests/            one file per model
   references/       surveys of published models: links and licences, never the files
@@ -46,11 +47,16 @@ dotf fab export    # build/clip.step, build/clip.stl
 | `turn` | Prototype, NOT DIMENSIONALLY VALIDATED | Quarter turn on one wall, for a door frame. 31 x 31 x 7.7 mm, flat back. A cove with a lip, not a snap clip: see `models/bend.py`. |
 | `corner-concave` | Prototype, NOT DIMENSIONALLY VALIDATED | Inside corner of a room. 22 mm along each wall, a flat on each. The cable crosses the corner about 18 mm out from it. |
 | `corner-convex` | Prototype, NOT DIMENSIONALLY VALIDATED | Wall corner that sticks out. 15 mm along each wall, flats on the inside of the bend. The cable stands about 13 mm off the wall beside it. |
+| `door-corner` | Prototype, NOT DIMENSIONALLY VALIDATED | Fits against the corner block at the top of a door casing and carries the cable round it. 31 x 31 x 7.7 mm, flat back, grooved top. A cove with a lip, plus a keeper the cable is pressed past. One print fits both upper corners. |
 | `snail` | Prototype, NOT DIMENSIONALLY VALIDATED, look not yet judged | Relief figure, 28 x 16 x 7.5 mm: a domed shell with a spiral groove on a rounded body. Taped to the wall above the cable; its bottom edge is scooped to rest on the cable. Prints on its back, no supports. |
 | `inchworm` | Prototype, NOT DIMENSIONALLY VALIDATED, look not yet judged | Relief figure, 34 x 12 x 5.3 mm: a grooved rope humped mid-step, with a domed head. Mounts and prints like the snail. |
 
-The three bend guides hold a 25 mm inside bend radius, the floor for a 6 mm Cat6 cable, and each
-wants a straight clip a few centimetres away on either side.
+The bend guides and the door corner hold a 25 mm inside bend radius, the floor for a 6 mm Cat6
+cable, and each wants a straight clip a few centimetres away on either side.
+
+The door corner's cove is sized from the published clip that was printed as the baseline and fits
+the cable: a 6.05 mm bore with its axis 4.5 mm off the wall. The older prototypes still use a
+6.4 mm bore and 4.4 mm.
 
 The relief figures are decoration and do not hold the cable. Their shared pieces are in
 `models/relief.py`.
