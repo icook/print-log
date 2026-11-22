@@ -1,7 +1,11 @@
 """Shared pieces for relief figures: rounded shapes printed on their back and taped to the wall.
 
-A relief figure does not hold the cable. It is stuck to the wall just above the cable, with its
-bottom edge resting on the cable so that it looks as if it sits there.
+A relief figure does not hold the cable. It goes on in one of two ways:
+    on the wall    stuck just above the cable, with its bottom edge resting on the cable so that
+                   it looks as if it sits there.
+    on a guide     keyed onto a guide's top by the socket in its back: see mount.py. The socket
+                   is SOCKET_Y in from the bottom edge, so that on a door corner the figure sits
+                   beside the casing's block and not over it.
 
 Coordinates for every relief figure (millimetres):
     x   along the cable
@@ -16,7 +20,11 @@ deep enough to overhang by more than 45 degrees.
 from dataclasses import dataclass
 from math import cos, radians
 
-from build123d import Align, Axis, Cylinder, Ellipse, Part, Plane, Pos, Rectangle, Rot, Vector, revolve, sweep
+from build123d import Align, Axis, Cylinder, Ellipse, Location, Part, Plane, Pos, Rectangle, Rot, Vector, revolve, sweep
+
+from .mount import MOUNT, socket
+
+SOCKET_Y = 2.0  # centre of a figure's socket above its bottom edge
 
 
 @dataclass(frozen=True)
@@ -50,6 +58,15 @@ def cable(seat: Seat, r: float, length: float = 200.0) -> Part:
 def seated(part: Part, seat: Seat) -> Part:
     """Scoop the cable's path out of a figure's bottom edge."""
     return part - cable(seat, seat.bore_r)
+
+
+def socket_at(x: float) -> Location:
+    """A figure's mount socket: in its back, centred x along it, its long side along the cable."""
+    return Pos(x, SOCKET_Y, 0)
+
+
+def socketed(part: Part, at: Location) -> Part:
+    return part - at * socket(MOUNT.figure_depth)
 
 
 def dome(r: float, h: float) -> Part:

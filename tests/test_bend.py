@@ -3,9 +3,10 @@ from math import pi
 import pytest
 from build123d import Axis, Box, Circle, Plane, Pos, revolve
 
-from geometry import TOL, overlap
-from models.bend import BendParams, concave_corner, convex_corner, turn
-from models.clip import ClipParams
+from geometry import TOL, overlap, socket_is_sound
+from models import inchworm, snail
+from models.bend import BendParams, concave_corner, concave_sockets, turn
+from models.mount import MOUNT, keyed
 
 P = BendParams()
 
@@ -13,7 +14,6 @@ P = BendParams()
 GUIDES = {
     "turn": (turn, (0, 0), 1.5),
     "concave": (concave_corner, (P.concave_centre, P.concave_centre), (P.tip_r + P.trough_r) / 2 - P.centre_r),
-    "convex": (convex_corner, (-P.convex_leg, -P.convex_leg), 1.5),
 }
 
 
@@ -56,10 +56,12 @@ def test_rejects_a_lip_that_needs_supports():
         BendParams(lip_wrap=60.0)
 
 
-def test_cable_meets_the_straight_clips_at_the_same_height_off_the_wall():
-    clip_axis = ClipParams().centre_y
-    assert P.centre_h == pytest.approx(clip_axis)
-    assert P.standoff == pytest.approx(clip_axis)
+def test_cable_meets_the_baseline_clips_at_the_same_height_off_the_wall():
+    """The baseline clip has a 6.05 mm bore with its axis 4.525 mm off the wall."""
+    assert 2 * P.bore_r == pytest.approx(6.05)
+    assert P.centre_h == pytest.approx(4.525)  # the turn, whose back is on the wall
+    assert P.standoff == pytest.approx(4.525)  # the concave corner
+    assert P.concave_centre - P.centre_r == pytest.approx(P.standoff)  # its arc is tangent to both runs
 
 
 def test_turn_has_a_flat_back_as_wide_as_the_cable_hides():
@@ -83,12 +85,28 @@ def test_concave_corner_has_a_flat_on_each_wall():
     assert sum(f.area for f in part.faces() if abs(f.center().Y) < TOL) == pytest.approx(flat, abs=0.01)
 
 
-def test_convex_corner_wraps_the_wall_without_entering_it():
-    part = convex_corner()
-    wall = Pos(-50, -50, 0) * Box(100, 100, 100)
-    assert overlap(part, wall) == pytest.approx(0, abs=TOL)
-    flat = (P.convex_leg - P.apex_relief) * P.top_h
-    on_y = sum(f.area for f in part.faces() if abs(f.center().Y) < TOL and f.center().X < 0)
-    on_x = sum(f.area for f in part.faces() if abs(f.center().X) < TOL and f.center().Y < 0)
-    assert on_y == pytest.approx(flat, abs=0.01)
-    assert on_x == pytest.approx(flat, abs=0.01)
+def test_concave_corner_is_no_longer_than_a_palm():
+    assert 20 < P.concave_leg < 25
+
+
+def test_concave_corner_sockets_are_sound_and_mirror_each_other():
+    part = concave_corner()
+    on_y_wall, on_x_wall = concave_sockets()
+    for at in (on_y_wall, on_x_wall):
+        assert socket_is_sound(part, at, MOUNT.guide_depth, MOUNT.min_wall)
+    assert (on_y_wall.position.X, on_y_wall.position.Y) == pytest.approx((on_x_wall.position.Y, on_x_wall.position.X))
+    assert on_y_wall.position.Y == pytest.approx(MOUNT.edge_offset)
+
+
+@pytest.mark.parametrize("figure", [snail, inchworm], ids=["snail", "inchworm"])
+def test_one_of_the_two_sockets_takes_each_adornment_clear_of_both_walls(figure):
+    """An adornment lies along one wall, so its long end has to point away from the other."""
+    walls = Pos(-50, 150, 0) * Box(100, 400, 100) + Pos(150, -50, 0) * Box(400, 100, 100)
+    guide = concave_corner()
+    fits = []
+    for at in concave_sockets():
+        placed = keyed(figure.make(), figure.SOCKET, at)
+        assert placed.bounding_box().min.Z == pytest.approx(P.top_h, abs=TOL)
+        assert overlap(placed, guide) == pytest.approx(0, abs=TOL)
+        fits.append(overlap(placed, walls) < TOL)
+    assert sorted(fits) == [False, True]

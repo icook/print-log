@@ -3,6 +3,7 @@ from build123d import Pos, Vector, Wire
 
 from geometry import TOL, overlap
 from models.inchworm import HEAD, ROPE_W, InchwormParams, _spine, make
+from models.mount import MOUNT
 from models.relief import cable, dome, rope
 
 P = InchwormParams()
@@ -39,12 +40,25 @@ def test_grooves_mark_the_segments_without_cutting_the_body():
     spine = Wire(_spine())
     stations = int(spine.length // P.pitch)
     assert stations >= 12
+    probe = MOUNT.figure_depth + 0.5  # above the mount socket, which is cut into the back
     for i in range(1, stations):
         at = spine @ (i * P.pitch / spine.length)
-        assert part.is_inside(Vector(at.X, at.Y, 0.5)), f"groove {i} cut through the body"
+        assert part.is_inside(Vector(at.X, at.Y, probe)), f"groove {i} cut through the body"
         assert not part.is_inside(Vector(at.X, at.Y, P.rope_h - 0.2)), f"groove {i} is missing"
 
 
 def test_rejects_grooves_that_leave_too_little_body():
     with pytest.raises(ValueError):
         InchwormParams(groove_depth=1.5)
+
+
+def test_mount_socket_is_sound_and_near_the_bottom_edge():
+    from geometry import socket_is_sound
+    from models.mount import MOUNT
+    from models.inchworm import SOCKET
+
+    # Measured with a square-cornered shell, which is stricter than the rope's rounded section.
+    assert socket_is_sound(make(), SOCKET, MOUNT.figure_depth, 0.3)
+    # Near enough the bottom edge that the figure stays off whatever the guide's socket runs beside.
+    assert SOCKET.position.Y <= MOUNT.edge_offset
+    assert make().bounding_box().min.Y == pytest.approx(0, abs=1e-3)

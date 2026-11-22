@@ -10,9 +10,10 @@ tools/fab/
   models/
     __init__.py     MODELS registry: name -> function returning the part
     clip.py         straight snap-in clip for one round cable (prototype)
-    bend.py         corner and door-frame guides
-    door_corner.py  the turn round a door casing's corner block
-    relief.py       shared pieces for the relief figures (snail.py, inchworm.py)
+    bend.py            door-frame turn and the inside corner of a room
+    outside_corner.py  the turn round a corner that sticks out: a wall corner, a door casing's block
+    mount.py           key and socket that fix an adornment to a guide
+    relief.py          shared pieces for the relief figures (snail.py, inchworm.py)
   tests/            one file per model
   references/       surveys of published models: links and licences, never the files
   export.py         writes build/<name>.step and build/<name>.stl
@@ -45,18 +46,35 @@ dotf fab export    # build/clip.step, build/clip.stl
 | `bird-clip` | Prototype, NOT DIMENSIONALLY VALIDATED, look not yet judged | The clip with a 22 x 10.6 mm bird silhouette standing 2.4 mm off the wall above the cable. Prints tail down with no supports. |
 | `demo-plate` | Layout only | Clips for a 5.6, 6.0 and 6.4 mm cable (one, two and three notches in the back) and the bird clip, in a row for one print. Issue #65. |
 | `turn` | Prototype, NOT DIMENSIONALLY VALIDATED | Quarter turn on one wall, for a door frame. 31 x 31 x 7.7 mm, flat back. A cove with a lip, not a snap clip: see `models/bend.py`. |
-| `corner-concave` | Prototype, NOT DIMENSIONALLY VALIDATED | Inside corner of a room. 22 mm along each wall, a flat on each. The cable crosses the corner about 18 mm out from it. |
-| `corner-convex` | Prototype, NOT DIMENSIONALLY VALIDATED | Wall corner that sticks out. 15 mm along each wall, flats on the inside of the bend. The cable stands about 13 mm off the wall beside it. |
-| `door-corner` | Prototype, NOT DIMENSIONALLY VALIDATED | Fits against the corner block at the top of a door casing and carries the cable round it. The cable enters and leaves 1.2 mm from the block and swings 15 mm out at the corner. 60 x 60 x 7.7 mm crescent, flat back, one groove. A cove with a lip round the corner, a ramp and a clasp on each side; nothing flexes. One print fits both upper corners. |
-| `snail` | Prototype, NOT DIMENSIONALLY VALIDATED, look not yet judged | Relief figure, 28 x 16 x 7.5 mm: a domed shell with a spiral groove on a rounded body. Taped to the wall above the cable; its bottom edge is scooped to rest on the cable. Prints on its back, no supports. |
-| `inchworm` | Prototype, NOT DIMENSIONALLY VALIDATED, look not yet judged | Relief figure, 34 x 12 x 5.3 mm: a grooved rope humped mid-step, with a domed head. Mounts and prints like the snail. |
+| `inside-corner` | Prototype, NOT DIMENSIONALLY VALIDATED | Inside corner of a room. 22 mm along each wall, a flat on each for tape, 7.7 mm tall. The cable drops into a trough and crosses the corner about 18 mm out from it. Two sockets in the top. The cable pulls it toward the room, so the tape carries the load. |
+| `wall-corner` | Prototype, NOT DIMENSIONALLY VALIDATED | Wall corner that sticks out. The door corner's shape with other numbers: taped to both walls, 44 mm along each, 7.7 mm tall. The cable arrives as far off the wall as the straight clips hold it and swings 16 mm out at the corner. Cut back 2 mm at the corner for a bead. Two sockets in the top. |
+| `door-corner` | Prototype, NOT DIMENSIONALLY VALIDATED | Fits against the corner block at the top of a door casing and carries the cable round it. The cable enters and leaves 1.2 mm from the block and swings 15 mm out at the corner. 60 x 60 x 7.7 mm crescent, flat back, one groove. A cove with a lip round the corner, a ramp and a clasp on each side; nothing flexes. One print fits both upper corners. Two sockets in the face toward the room. |
+| `mount-key` | Prototype, NOT DIMENSIONALLY VALIDATED | The loose key that joins an adornment to a guide. 4.6 x 6.4 x 1.2 mm, printed flat. Reprint it to tune the fit. |
+| `snail` | Prototype, NOT DIMENSIONALLY VALIDATED, look not yet judged | Relief figure, 28 x 16 x 7.5 mm: a domed shell with a spiral groove on a rounded body. Keyed onto a guide by the socket in its back, or taped to the wall above the cable with its scooped bottom edge resting on it. Prints on its back, no supports. |
+| `inchworm` | Prototype, NOT DIMENSIONALLY VALIDATED, look not yet judged | Relief figure, 34 x 12 x 5.3 mm: a grooved rope humped mid-step, with a domed head. Mounts and prints like the snail. The body is 4 mm wide, so its socket's side walls thin to about 0.4 mm where a groove crosses them. |
 
-The bend guides and the door corner hold a 25 mm inside bend radius, the floor for a 6 mm Cat6
-cable, and each wants a straight clip a few centimetres away on either side.
+The guides hold a 25 mm inside bend radius, the floor for a 6 mm Cat6 cable, and each wants a
+straight clip a few centimetres away on either side.
 
-The door corner's cove is sized from the published clip that was printed as the baseline and fits
-the cable: a 6.05 mm bore with its axis 4.5 mm off the wall. The older prototypes still use a
-6.4 mm bore and 4.4 mm.
+The guides' cove is sized from the published clip that was printed as the baseline and fits the
+cable: a 6.05 mm bore with its axis 4.5 mm off the wall. `clip`, `bird-clip` and `demo-plate` are
+older prototypes with a 6.4 mm bore and 4.4 mm.
+
+### Swapping adornments
+
+Every guide has two sockets in its top face and every relief figure has one in its back: a blind
+slot 6.2 x 1.4 mm. A loose key, half in each, joins them, so a figure can be pulled off and
+another pushed on. The key slips in through its thickness and presses in across its width, where
+ribs 0.1 mm proud of the slot crush. A guide with no figure shows two small slots.
+
+- A guide's sockets run beside the wall or casing, 1.5 mm from it. A figure's socket is 2 mm
+  above its bottom edge, so the figure sits with its bottom edge toward that wall or casing.
+- On the door corner the top face is toward the room, so the figure faces the room. On the
+  two room corners the top face is toward the ceiling, so the figure lies flat on the guide.
+- On the inside corner only one of the two sockets suits a given figure: the one that points
+  its longer end away from the other wall.
+- New figures: cut the socket with `relief.socketed`. Geometry and reasons are in
+  `models/mount.py`.
 
 The relief figures are decoration and do not hold the cable. Their shared pieces are in
 `models/relief.py`.

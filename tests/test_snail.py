@@ -55,3 +55,14 @@ def test_rejects_a_groove_that_weakens_the_shell():
 def test_rejects_an_edge_rounding_taller_than_the_body():
     with pytest.raises(ValueError):
         SnailParams(edge_r=5.0)
+
+
+def test_mount_socket_is_sound_and_near_the_bottom_edge():
+    from geometry import socket_is_sound
+    from models.mount import MOUNT
+    from models.snail import SOCKET
+
+    assert socket_is_sound(make(), SOCKET, MOUNT.figure_depth, MOUNT.min_wall)
+    # Near enough the bottom edge that the figure stays off whatever the guide's socket runs beside.
+    assert SOCKET.position.Y <= MOUNT.edge_offset
+    assert make().bounding_box().min.Y == pytest.approx(0, abs=1e-3)

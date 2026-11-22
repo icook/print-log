@@ -5,14 +5,16 @@ orientation: see relief.py. Printed on its back with no supports.
 
 The body is one rope of half-elliptical section following the spine, with a domed head at the front
 end. The segments are shallow grooves cut across the rope. They are 0.8 mm wide, two passes of a
-0.4 mm nozzle; whether they show in white is for the print to say.
+0.4 mm nozzle; whether they show in white is for the print to say. The mount socket is in the back
+of the flat front, along the rope's middle. The rope is only 4 mm wide, so the socket's side walls
+are thin where a groove crosses them.
 """
 
 from dataclasses import dataclass, field
 
 from build123d import Bezier, Cylinder, Line, Part, Plane, Pos, Rectangle, Vector, Wire, extrude
 
-from .relief import Seat, dome, rope, seated
+from .relief import Seat, dome, rope, seated, socket_at, socketed
 
 # The spine, as (x, y) control points, for a rope ROPE_W wide whose bottom edge is on y = 0.
 # A flat tail, the hump (one cubic Bezier), a flat front, and the neck lifting the head.
@@ -23,6 +25,7 @@ HUMP = [(-6.5, HALF_W), (-8.0, 12.8), (5.5, 12.8), (4.0, HALF_W)]
 FRONT = [(4.0, HALF_W), (12.0, HALF_W)]
 NECK = [(12.0, HALF_W), (14.2, HALF_W), (15.6, 3.4), (15.8, 5.4)]
 HEAD = (16.0, 6.2)
+SOCKET = socket_at((FRONT[0][0] + FRONT[1][0]) / 2)  # the mount socket, in the middle of the flat front
 EYE = (17.0, 6.9)
 
 
@@ -73,4 +76,4 @@ def make(p: InchwormParams = InchwormParams()) -> Part:
     head = Pos(*HEAD) * dome(p.head_r, p.head_h)
     eye = Pos(*EYE, p.head_h) * Cylinder(p.eye_d / 2, 2 * p.head_h)
     eye &= Pos(*HEAD) * (dome(p.head_r, p.head_h) - dome(p.head_r - p.eye_depth, p.head_h - p.eye_depth))
-    return seated(body + head - eye, p.seat)
+    return socketed(seated(body + head - eye, p.seat), SOCKET)

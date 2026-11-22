@@ -6,7 +6,7 @@ orientation: see relief.py. Printed on its back with no supports.
 The body is BODY extruded off the wall with its top edge rounded. The shell is half an ellipsoid
 overlapping the body's back. The spiral is a groove 0.8 mm wide, two passes of a 0.4 mm nozzle;
 whether it shows in white is for the print to say. The eye stalks lie against the wall, so they
-are ridges, not free-standing rods.
+are ridges, not free-standing rods. The mount socket is in the body's back, under the shell.
 """
 
 from dataclasses import dataclass, field
@@ -14,7 +14,7 @@ from math import cos, pi, radians, sin
 
 from build123d import Axis, Bezier, Line, Part, Polygon, Pos, extrude, fillet, make_face
 
-from .relief import Seat, dome, rope, seated
+from .relief import Seat, dome, rope, seated, socket_at, socketed
 
 # The body's outline as (x, y), tail at the left, drawn anticlockwise from the tail tip: along the
 # bottom edge, up the face and over the head, then back along the body's top to the tail.
@@ -29,6 +29,7 @@ BODY = [
     Bezier((-3.0, 3.6), (-7.0, 3.6), (-11.0, 3.4), TAIL),
 ]
 SHELL = (-2.5, 8.4)  # centre of the shell
+SOCKET = socket_at(SHELL[0])  # the mount socket, under the shell where the figure is thickest
 STALKS = [((10.6, 9.0), (9.8, 14.4)), ((12.2, 9.0), (13.9, 14.2))]  # each from the head to its eye
 
 
@@ -86,4 +87,4 @@ def make(p: SnailParams = SnailParams()) -> Part:
     for root, eye in STALKS:
         part += rope([Line(root, eye)], p.stalk_w, p.stalk_h)
         part += Pos(*eye) * dome(p.eye_r, p.eye_h)
-    return seated(part, p.seat)
+    return socketed(seated(part, p.seat), SOCKET)
