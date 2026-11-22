@@ -41,6 +41,12 @@ dotf fab export    # build/clip.step, build/clip.stl
 | `clip` | Prototype, NOT DIMENSIONALLY VALIDATED | Nominal 6.0 mm cable. Flat back for foam tape or hot glue, 8.8 x 12 mm at the defaults. Prints with the C profile flat on the bed. |
 | `bird-clip` | Prototype, NOT DIMENSIONALLY VALIDATED, look not yet judged | The clip with a 22 x 10.6 mm bird silhouette standing 2.4 mm off the wall above the cable. Prints tail down with no supports. |
 | `demo-plate` | Layout only | Clips for a 5.6, 6.0 and 6.4 mm cable (one, two and three notches in the back) and the bird clip, in a row for one print. Issue #65. |
+| `turn` | Prototype, NOT DIMENSIONALLY VALIDATED | Quarter turn on one wall, for a door frame. 31 x 31 x 7.7 mm, flat back. A cove with a lip, not a snap clip: see `models/bend.py`. |
+| `corner-concave` | Prototype, NOT DIMENSIONALLY VALIDATED | Inside corner of a room. 22 mm along each wall, a flat on each. The cable crosses the corner about 18 mm out from it. |
+| `corner-convex` | Prototype, NOT DIMENSIONALLY VALIDATED | Wall corner that sticks out. 15 mm along each wall, flats on the inside of the bend. The cable stands about 13 mm off the wall beside it. |
+
+The three bend guides hold a 25 mm inside bend radius, the floor for a 6 mm Cat6 cable, and each
+wants a straight clip a few centimetres away on either side.
 
 ## Printing
 
