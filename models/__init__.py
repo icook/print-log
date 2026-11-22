@@ -7,7 +7,7 @@ MODELS = {
     "bird-clip": bird_clip.make,
     "demo-plate": demo_plate.make,
     "door-inside-corner": bend.turn,
-    "wall-corner": bend.concave_corner,
+    "wall-corner": bend.wall_corner,
     "door-corner": outside_corner.make,
     "mount-key": mount.key,
     "snail": snail.make,
