@@ -1,7 +1,7 @@
-from math import pi
+from math import cos, pi, radians, sin
 
 import pytest
-from build123d import Axis, Box, Circle, Plane, Pos, revolve
+from build123d import Axis, Box, Circle, Plane, Pos, Vector, revolve
 
 from geometry import TOL, overlap, socket_is_sound
 from models import inchworm, snail
@@ -10,17 +10,29 @@ from models.mount import MOUNT, keyed
 
 P = BendParams()
 
-# name -> (maker, bend axis position, radial offset at which the cable can be lowered in)
+# name -> (maker, bend axis position, height of the seated cable's axis, which way along z the
+# cable goes in and out (+1 up, -1 down), radial offset at which it can pass the lip)
 GUIDES = {
-    "turn": (turn, (0, 0), 1.5),
-    "concave": (concave_corner, (P.concave_centre, P.concave_centre), (P.tip_r + P.trough_r) / 2 - P.centre_r),
+    "turn": (turn, (0, 0), P.centre_h, +1, 1.5),
+    "concave": (
+        concave_corner,
+        (P.concave_centre, P.concave_centre),
+        P.top_h - P.centre_h,
+        -1,
+        (P.tip_r + P.trough_r) / 2 - P.centre_r,
+    ),
 }
 
 
-def cable(axis, dr=0.0, dh=0.0):
-    """The cable as a full ring around the bend axis, moved out by dr and up by dh from its seat."""
-    section = Pos(P.centre_r + dr, P.centre_h + dh) * Circle(P.cable_d / 2)
+def cable(name, dr=0.0, out=0.0):
+    """The cable as a full ring around the bend axis, moved by dr radially and by `out` toward the open side."""
+    _, axis, seat, way, _ = GUIDES[name]
+    section = Pos(P.centre_r + dr, seat + way * out) * Circle(P.cable_d / 2)
     return Pos(*axis, 0) * revolve(Plane.XZ * section, Axis.Z, 360)
+
+
+def on_arc(deg, r, h):
+    return Vector(r * cos(radians(deg)), r * sin(radians(deg)), h)
 
 
 @pytest.mark.parametrize("name", GUIDES)
@@ -31,19 +43,18 @@ def test_one_valid_solid(name):
 
 
 @pytest.mark.parametrize("name", GUIDES)
-def test_seated_cable_is_clear_and_the_lip_is_over_it(name):
-    make, axis, _ = GUIDES[name]
-    part = make()
-    assert overlap(part, cable(axis)) == pytest.approx(0, abs=TOL)
-    assert overlap(part, cable(axis, dh=1.5)) > 0.5, "lifting the seated cable has to hit the lip"
+def test_seated_cable_is_clear_and_the_lip_is_in_its_way_out(name):
+    part = GUIDES[name][0]()
+    assert overlap(part, cable(name)) == pytest.approx(0, abs=TOL)
+    assert overlap(part, cable(name, out=1.5)) > 0.5, "moving the seated cable toward the open side has to hit the lip"
 
 
 @pytest.mark.parametrize("name", GUIDES)
-def test_cable_can_be_lowered_in_beside_the_lip(name):
-    make, axis, dr = GUIDES[name]
-    part = make()
-    for dh in (8.0, 3.0, 0.0):
-        assert overlap(part, cable(axis, dr, dh)) == pytest.approx(0, abs=TOL), f"blocked at {dh}"
+def test_cable_can_pass_beside_the_lip(name):
+    part = GUIDES[name][0]()
+    dr = GUIDES[name][4]
+    for out in (8.0, 3.0, 0.0):
+        assert overlap(part, cable(name, dr, out)) == pytest.approx(0, abs=TOL), f"blocked at {out}"
 
 
 def test_rejects_a_bend_too_tight_for_cat6():
@@ -75,22 +86,64 @@ def test_turn_has_a_flat_back_as_wide_as_the_cable_hides():
     assert back == pytest.approx(pi / 4 * (r_out**2 - P.fence_r**2), abs=0.01)
 
 
+def test_turn_has_a_rounded_shoulder():
+    part = turn()
+    assert not part.is_inside(on_arc(45, P.fence_r + 0.2, P.top_h - 0.2))  # the square corner is gone
+    assert part.is_inside(on_arc(45, P.fence_r + 0.2, P.top_h - P.edge_r - 0.5))
+    assert part.is_inside(on_arc(45, P.tip_r - 0.2, P.top_h - 0.1))  # the lip keeps its full height
+
+
+def test_turn_ends_roll_down_to_the_plate():
+    part = turn()
+    r = P.fence_r + P.wall / 2
+    for end in ((r, 0.5), (0.5, r)):
+        assert part.is_inside(Vector(*end, P.base_t / 2)), "the plate runs to the end"
+        assert part.is_inside(Vector(*end, 3.5))
+        assert not part.is_inside(Vector(*end, 4.5)), "the fence is still standing 0.5 mm from the end"
+    assert part.is_inside(on_arc(45, r, P.top_h - P.edge_r - 0.5))
+
+
 def test_concave_corner_has_a_flat_on_each_wall():
     part = concave_corner()
     box = part.bounding_box()
     assert (box.min.X, box.min.Y, box.min.Z) == pytest.approx((0, 0, 0), abs=TOL)
-    assert (box.size.X, box.size.Y) == pytest.approx((P.concave_leg, P.concave_leg), abs=TOL)
-    flat = (P.concave_leg - P.apex_relief) * P.top_h
+    assert tuple(box.size) == pytest.approx((P.concave_leg, P.concave_leg, P.cap_h), abs=TOL)
+    # The whole height, less the corner that the rounded end of the top takes off.
+    flat = (P.concave_leg - P.apex_relief) * P.cap_h - (1 - pi / 4) * P.edge_r**2
     assert sum(f.area for f in part.faces() if abs(f.center().X) < TOL) == pytest.approx(flat, abs=0.01)
     assert sum(f.area for f in part.faces() if abs(f.center().Y) < TOL) == pytest.approx(flat, abs=0.01)
 
 
-def test_concave_corner_has_a_flat_back_for_the_door_foot():
-    """At a door's foot it lies on its back, and the back is what is stuck to the wall."""
+def test_concave_corner_covers_the_cable():
     part = concave_corner()
-    back = sum(f.area for f in part.faces() if abs(f.center().Z) < TOL)
-    assert back > 300
-    assert back > 2 * (P.concave_leg - P.apex_relief) * P.top_h  # more to tape than both wall flats together
+    c, seat = P.concave_centre, P.top_h - P.centre_h
+    over = Vector(c, c, 0) + on_arc(225, P.centre_r, P.open_h + P.cap_t / 2)
+    assert part.is_inside(over)
+    assert not part.is_inside(Vector(over.X, over.Y, seat))
+    # Where the cable leaves, the rounded edge leaves a roof over it.
+    assert part.is_inside(Vector(P.concave_leg - 0.05, P.standoff, P.open_h + 0.2))
+    assert part.is_inside(Vector(P.standoff, P.concave_leg - 0.05, P.open_h + 0.2))
+
+
+def test_concave_corner_edges_that_show_are_rounded_and_those_on_the_walls_are_not():
+    part = concave_corner()
+    c = P.concave_centre
+    room_side = lambda h: Vector(c, c, 0) + on_arc(225, P.fence_r + 0.3, h)
+    assert not part.is_inside(room_side(P.cap_h - 0.3))
+    assert part.is_inside(room_side(P.cap_h - P.edge_r - 0.5))
+    assert not part.is_inside(Vector(P.concave_leg - 0.3, 5.0, P.cap_h - 0.3))  # the end of a leg
+    assert part.is_inside(Vector(0.2, 5.0, P.cap_h - 0.2))  # against a wall
+    assert part.is_inside(Vector(5.0, 0.2, P.cap_h - 0.2))
+
+
+def test_rejects_a_cap_too_thin_for_its_rounded_edge():
+    with pytest.raises(ValueError):
+        BendParams(cap_t=2.0)
+
+
+def test_rejects_rounding_that_takes_the_lip():
+    with pytest.raises(ValueError):
+        BendParams(edge_r=2.5, cap_t=4.0)
 
 
 def test_concave_corner_is_no_longer_than_a_palm():
@@ -114,7 +167,7 @@ def test_one_of_the_two_sockets_takes_each_adornment_clear_of_both_walls(figure)
     fits = []
     for at in concave_sockets():
         placed = keyed(figure.make(), figure.SOCKET, at)
-        assert placed.bounding_box().min.Z == pytest.approx(P.top_h, abs=TOL)
+        assert placed.bounding_box().min.Z == pytest.approx(P.cap_h, abs=TOL)
         assert overlap(placed, guide) == pytest.approx(0, abs=TOL)
         fits.append(overlap(placed, walls) < TOL)
     assert sorted(fits) == [False, True]

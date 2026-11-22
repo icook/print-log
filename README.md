@@ -10,7 +10,7 @@ tools/fab/
   models/
     __init__.py     MODELS registry: name -> function returning the part
     clip.py         straight snap-in clip for one round cable (prototype)
-    bend.py            door-frame turn and the inside corner
+    bend.py            the door inside corner and the wall corner
     outside_corner.py  the turn round the corner block at the top of a door casing
     mount.py           key and socket that fix an adornment to a guide
     relief.py          shared pieces for the relief figures (snail.py, inchworm.py)
@@ -45,8 +45,8 @@ dotf fab export    # build/clip.step, build/clip.stl
 | `clip` | Prototype, NOT DIMENSIONALLY VALIDATED | Nominal 6.0 mm cable. Flat back for foam tape or hot glue, 8.8 x 12 mm at the defaults. Prints with the C profile flat on the bed. |
 | `bird-clip` | Prototype, NOT DIMENSIONALLY VALIDATED, look not yet judged | The clip with a 22 x 10.6 mm bird silhouette standing 2.4 mm off the wall above the cable. Prints tail down with no supports. |
 | `demo-plate` | Layout only | Clips for a 5.6, 6.0 and 6.4 mm cable (one, two and three notches in the back) and the bird clip, in a row for one print. Issue #65. |
-| `turn` | Prototype, NOT DIMENSIONALLY VALIDATED | Quarter turn on one wall, for a door frame. 31 x 31 x 7.7 mm, flat back. A cove with a lip, not a snap clip: see `models/bend.py`. |
-| `inside-corner` | Prototype, NOT DIMENSIONALLY VALIDATED | The cable turns in the angle between two surfaces and the part fills the angle. 22 x 22 x 7.7 mm; the cable drops into a trough and crosses about 18 mm out from the corner. Two placements. Wall corner, where two walls meet: underside down, a flat on each leg taped to each wall. Door foot, where the baseboard meets the casing: on its back, back taped to the wall. Two sockets in the top. The cable pulls it away from the corner, so the tape carries the load. |
+| `door-inside-corner` | Prototype, NOT DIMENSIONALLY VALIDATED | Where the baseboard meets a door casing and the cable turns up the casing. A strip on the inside of the bend, no wider than the cable and its fence: 31 x 31 x 7.7 mm overall, 7.7 mm wide, flat back taped to the wall. Nothing sits on the baseboard and the corner the cable cuts across stays open. Rounded shoulder, ends that roll down to the plate. A cove with a lip, not a snap clip: see `models/bend.py`. No adornment socket. |
+| `wall-corner` | Prototype, NOT DIMENSIONALLY VALIDATED | Where two walls meet. A cap over the cable, 22 x 22 x 8.8 mm, with a flat taped to each wall; the cable crosses about 18 mm out from the corner, under the cap, resting on a lip at the foot of its room side. The top and room-side edges are rounded 2 mm. Cable first, then hook the cap under it and press it into the corner. Two sockets in the top. The cable pulls it away from the corner, so the tape carries the load. Prints as mounted, open side down; the roof over the cable is a 7 mm bridge. |
 | `door-corner` | Prototype, NOT DIMENSIONALLY VALIDATED | Fits against the corner block at the top of a door casing and carries the cable round it. The cable enters and leaves 1.2 mm from the block and swings 15 mm out at the corner. 60 x 60 x 7.7 mm crescent, flat back, one groove. A cove with a lip round the corner, a ramp and a clasp on each side; nothing flexes. One print fits both upper corners. Two sockets in the face toward the room. |
 | `mount-key` | Prototype, NOT DIMENSIONALLY VALIDATED | The loose key that joins an adornment to a guide. 4.6 x 6.4 x 1.2 mm, printed flat. Reprint it to tune the fit. |
 | `snail` | Prototype, NOT DIMENSIONALLY VALIDATED, look not yet judged | Relief figure, 28 x 16 x 7.5 mm: a domed shell with a spiral groove on a rounded body. Keyed onto a guide by the socket in its back, or taped to the wall above the cable with its scooped bottom edge resting on it. Prints on its back, no supports. |
@@ -61,18 +61,18 @@ older prototypes with a 6.4 mm bore and 4.4 mm.
 
 ### Swapping adornments
 
-Every guide has two sockets in its top face and every relief figure has one in its back: a blind
-slot 6.2 x 1.4 mm. A loose key, half in each, joins them, so a figure can be pulled off and
+The door corner and the wall corner each have two sockets in the top face, and every relief
+figure has one in its back: a blind slot 6.2 x 1.4 mm. The door inside corner is too narrow for
+one. A loose key, half in each, joins them, so a figure can be pulled off and
 another pushed on. The key slips in through its thickness and presses in across its width, where
 ribs 0.1 mm proud of the slot crush. A guide with no figure shows two small slots.
 
 - A guide's sockets run beside the wall or casing, 1.5 mm from it. A figure's socket is 2 mm
   above its bottom edge, so the figure sits with its bottom edge toward that wall or casing.
-- On the door corner, and on an inside corner at a door's foot, the top face is toward the
-  room, so the figure faces the room. On an inside corner where two walls meet, the top face
-  is toward the ceiling, so the figure lies flat on the guide.
-- On the inside corner only one of the two sockets suits a given figure: the one that points
-  its longer end away from the other wall or the casing.
+- On the door corner the top face is toward the room, so the figure faces the room. On the
+  wall corner the top face is toward the ceiling, so the figure lies flat on the cap.
+- On the wall corner only one of the two sockets suits a given figure: the one that points its
+  longer end away from the other wall.
 - New figures: cut the socket with `relief.socketed`. Geometry and reasons are in
   `models/mount.py`.
 

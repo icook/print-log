@@ -12,35 +12,45 @@ centimetres away on either side.
 The cove and the cable's height off the wall are those of the published clip that was printed as
 the baseline and fits the cable: a 6.05 mm bore with its axis 4.525 mm off the wall.
 
-    turn             The cable stays on one wall and turns in the plane of that wall, as at the
-                     foot and the top corners of a door frame. Flat back, stuck to the wall.
-    concave_corner   An inside corner: the cable turns in the angle between two surfaces and
-                     the part fills that angle, on the outside of the bend. The cable pulls
-                     away from the corner, so here the tape carries the load. Two sockets in
-                     its top take an adornment: see mount.py. It goes in two places:
-                       wall corner   where two walls meet. Its underside is down and a flat on
-                                     each leg is stuck to each wall.
-                       door foot     where the baseboard meets a door casing. It lies on its
-                                     back, which is stuck to the wall, with one leg on the
-                                     baseboard and the other against the casing.
+    turn             The door inside corner: where the baseboard meets a door casing and the
+                     cable turns up the casing, staying on the one wall. A strip on the inside
+                     of the bend, no wider than the cable and its fence, with a flat back stuck
+                     to the wall. The corner the cable cuts across is left open. Its fence has
+                     a rounded shoulder and rolls down to the plate at each end, so no square
+                     edge shows. It is too narrow for an adornment socket.
+    concave_corner   The wall corner: an inside corner where two walls meet. A cap that fills
+                     the corner over the cable, with a flat taped to each wall. The cable is
+                     underneath, in a trough that opens downward, and rests on a lip at the
+                     foot of the cap's room side. What shows is the top and the room side, and
+                     their edges are rounded. The cable pulls away from the corner, so the
+                     tape carries the load. Two sockets in the top take an adornment: see
+                     mount.py. Fitting: cable first, then hook the lip under the cable and
+                     press the cap up into the corner.
 
 The corner that sticks out at the top of a door casing is in outside_corner.py.
 
 Cat6 wants a bend no tighter than four cable diameters, so the cable cannot follow a corner
-closely: it cuts across a concave corner.
+closely: it cuts across it.
 
 Section coordinates, used by every helper below (millimetres):
     r   distance from the bend axis; the inside of the bend is toward smaller r
     h   along the bend axis, from the face the part is printed on
 
-Print orientation: as modelled, z up, on the flat z = 0 face. The lip is the only overhang and stops at 45 degrees,
-so neither needs supports.
+Print orientation: as modelled, z up, on the z = 0 face, with no supports.
+    turn             on its flat back. The lip is the only overhang and stops at 45 degrees.
+    concave_corner   as it is mounted, on its open underside, so that the rounded top is printed
+                     last. The lip is on the bed. The top half of the cove and the roof of the
+                     trough are an unsupported span of about 7 mm between the room side and the
+                     wall side, which the printer has to bridge.
 """
 
 from dataclasses import dataclass
 from math import cos, radians, sin, sqrt
 
-from build123d import Align, Axis, Circle, Location, Part, Plane, Polygon, Pos, Rectangle, Rot, Sketch, extrude, revolve
+from build123d import (
+    Align, Axis, Box, Circle, Cylinder, Location, Part, Plane, Polygon, Pos, Rectangle, Rot, Sketch,
+    extrude, fillet, revolve,
+)
 
 from .mount import MOUNT, socket
 
@@ -61,12 +71,18 @@ class BendParams:
     drop_in: float = 1.2  # concave corner: extra trough width, so the cable drops in past the lip
     end_t: float = 2.0  # concave corner: thickness left against the wall at the two cut ends
     apex_relief: float = 2.0  # concave corner: cut-back at the wall corner, for caulk or mud
+    edge_r: float = 2.0  # rounding of the edges that show (turn and concave corner)
+    cap_t: float = 2.6  # concave corner: material over the cable
 
     def __post_init__(self) -> None:
         if self.bend_r < 4 * self.cable_d:
             raise ValueError("bend_r under four cable diameters is too tight for Cat6")
         if not 0 < self.lip_wrap <= 45:
             raise ValueError("lip_wrap over 45 degrees needs supports; 0 or less holds nothing")
+        if self.cap_t < self.edge_r + 0.4:
+            raise ValueError("cap_t too thin: rounding the cap's edge would cut through to the cable")
+        if self.edge_r > self.tip_r - self.fence_r - 0.4:
+            raise ValueError("edge_r too large: it would round the lip away")
 
     @property
     def bore_r(self) -> float:
@@ -111,10 +127,21 @@ class BendParams:
         return self.standoff + self.centre_r
 
     @property
+    def open_h(self) -> float:
+        """Height of the room the cable has under the lip's top: the depth of every cove here."""
+        return self.top_h - self.base_t
+
+    @property
+    def cap_h(self) -> float:
+        """Concave corner: height of the whole part."""
+        return self.open_h + self.cap_t
+
+    @property
     def concave_leg(self) -> float:
         """Concave corner: length along each wall."""
         c = self.concave_centre
         return c - sqrt(self.trough_r**2 - (c - self.end_t) ** 2)
+
 
 def void(p: BendParams, r_out: float) -> Sketch:
     """What is cut from a solid section to leave the cove and its lip, out as far as r_out."""
@@ -130,36 +157,68 @@ def swept(section: Sketch, arc: float) -> Part:
     return revolve(Plane.XZ * section, Axis.Z, arc)
 
 
+def _shoulder(p: BendParams, r: float, h: float) -> Sketch:
+    """What to cut from a section's corner at (r, h), toward larger r and below h, to round it."""
+    e = p.edge_r
+    return Pos(r, h - e) * Rectangle(e, e, align=MIN) - Pos(r + e, h - e) * Circle(e)
+
+
+def _nose(p: BendParams, r_in: float, r_out: float) -> Part:
+    """What to cut from an end that lies on the plane y = 0, so that it rolls down to the plate."""
+    box = Pos(r_in - 1, 0, p.base_t) * Box(r_out - r_in + 2, p.open_h, p.open_h + 1, align=Align.MIN)
+    roll = Pos((r_in + r_out) / 2, p.open_h, p.base_t) * Rot(0, 90, 0) * Cylinder(p.open_h, r_out - r_in + 4)
+    return box - roll
+
+
+SWAP_XY = Plane(origin=(0, 0, 0), z_dir=(1, -1, 0))  # mirror plane that exchanges x and y
+
+
 def turn(p: BendParams = BendParams()) -> Part:
-    """Quarter turn on one wall. The back, on z = 0, is stuck to the wall; the bend axis is z."""
+    """Quarter turn on one wall. The back, on z = 0, is stuck to the wall; the bend axis is z.
+
+    It is no wider than the cable and its fence, so that it reads as part of the cable and not as
+    a block in the corner the cable cuts across. The fence's shoulder is rounded, and at each end
+    the fence rolls down to the plate.
+    """
     r_out = p.centre_r + p.bore_r  # the back reaches as far as the cable hides it
     block = Pos(p.fence_r, 0) * Rectangle(r_out - p.fence_r, p.top_h, align=MIN)
-    return swept(block - void(p, r_out), 90)
+    block -= _shoulder(p, p.fence_r, p.top_h)
+    nose = _nose(p, p.fence_r, r_out)
+    return swept(block - void(p, r_out), 90) - nose - nose.mirror(SWAP_XY)
 
 
 def concave_sockets(p: BendParams = BendParams()) -> list[Location]:
-    """Where the two adornment sockets are: in the top, one along each wall.
+    """Where the two adornment sockets are: in the cap's top, one along each wall.
 
-    Each is as far from the corner as the trough allows, because an adornment lies along the
-    wall and its end has to clear the other wall. One of the two suits a given adornment,
+    Each is as far from the corner as the cable's trough allows, because an adornment lies along
+    the wall and its end has to clear the other wall. One of the two suits a given adornment,
     depending on which side of its own socket it is longer.
     """
     c, off = p.concave_centre, MOUNT.edge_offset
     far = c - sqrt(p.trough_r**2 - (c - off - MOUNT.keep_out) ** 2)  # where the trough comes this close
     along = far - MOUNT.min_wall - MOUNT.lead - MOUNT.slot_l / 2
-    on_y_wall = Pos(along, off, p.top_h) * Rot(180, 0, 0)
-    on_x_wall = Pos(off, along, p.top_h) * Rot(0, 0, -90) * Rot(180, 0, 0)
+    on_y_wall = Pos(along, off, p.cap_h) * Rot(180, 0, 0)
+    on_x_wall = Pos(off, along, p.cap_h) * Rot(0, 0, -90) * Rot(180, 0, 0)
     return [on_y_wall, on_x_wall]
 
 
 def concave_corner(p: BendParams = BendParams()) -> Part:
-    """Inside corner of a room. The walls are the planes x = 0 and y = 0; the room is +x, +y."""
+    """Inside corner where two walls meet. The walls are the planes x = 0 and y = 0; the room is +x, +y.
+
+    A cap: the cable is underneath it, and what shows is a smooth top and a skirt on the room
+    side. z = 0 is the open underside and the cap's top is at cap_h. The edges that show are
+    rounded; the edges against the walls are left square, to keep the flats that are taped.
+    """
     if p.trough_mouth < p.cable_d + 0.2:
         raise ValueError("drop_in too small: the cable cannot pass the lip into the trough")
     c, leg = p.concave_centre, p.concave_leg
     foot = Rectangle(leg, leg, align=MIN) - Pos(c, c) * Circle(p.fence_r)
     foot -= Polygon((0, 0), (p.apex_relief, 0), (0, p.apex_relief), align=None)
-    part = extrude(foot, p.top_h) - Pos(c, c, 0) * swept(void(p, p.trough_r), 360)
+    room_side = [v for v in foot.vertices() if min(v.X, v.Y) > p.apex_relief + 1]
+    part = extrude(fillet(room_side, p.edge_r), p.cap_h)
+    showing = [e for e in part.edges().group_by(Axis.Z)[-1] if min(e.center().X, e.center().Y) > p.apex_relief + 1]
+    part = fillet(showing, p.edge_r)
+    part -= Pos(c, c, p.top_h) * Rot(180, 0, 0) * swept(void(p, p.trough_r), 360)
     for at in concave_sockets(p):
         part -= at * socket(MOUNT.guide_depth)
     return part
