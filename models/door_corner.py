@@ -4,35 +4,43 @@ PROTOTYPE - NOT DIMENSIONALLY VALIDATED. Nothing here has been printed or tried 
 
 The casing has a square corner block that stands further off the wall than this part is tall.
 The cable cannot follow the block's corner, because Cat6 wants a bend no tighter than four cable
-diameters, so it has to swing out round it. This part fills the space between the block and the
-cable: it is stuck to the wall, fits against the block's two faces, and its rounded edge is what
-the cable bends around. The grooves in its top echo the rings turned into the block.
+diameters, so it has to swing out round it. This part is stuck to the wall against the block's
+two faces and shapes that whole swing, so the cable starts and ends tight against the block.
 
-How it holds the cable, with nothing that flexes:
-    cove and lip   as in bend.py. The cable pushes toward the inside of the bend and seats itself
-                   under the lip.
-    keeper         a short wall on the outside of the cable at the middle of the arc, as high as
-                   the cable's axis. Lip tip to keeper is narrower than the cable, so the cable's
-                   jacket has to give a little to pass. That is the click.
+The cable's path is three arcs of the same radius, each tangent to the next:
+    ramp       leaves the block's face, curving away from it
+    main arc   rounds the corner, about an axis inside the block
+    ramp       comes back to the block's other face
 
-The cove's size and height off the wall are the baseline clip's (see BASELINE), so a cable held by
-baseline clips on either side arrives at the right height.
+How it holds the cable, with nothing that flexes. A bent cable pushes toward the inside of its
+bend, and the inside changes sides along this path, so the holding feature does too:
+    main arc   a solid lobe between block and cable, with a cove and a lip as in bend.py.
+    clasp      the last stretch of each ramp: a fence with the same cove and lip, but outside
+               the cable, where the ramp's bend pushes it.
+    ramp fill  between a clasp and the main arc: a wedge that fills the space between block and
+               cable. It holds nothing; it is there so no gap shows.
+The lips face opposite ways, so the cable's own spring keeps it under all three.
+
+Fitting the cable: seat it behind both clasps, where there is room to pass their lips on the
+block side, then stretch the loop over the lobe and let it drop under the lip.
+
+The cove's size and height off the wall are the baseline clip's (see BASELINE).
 
 Coordinates (millimetres):
     z = 0   the flat back, the face that is printed on and taped to the wall
     The block's corner is the z axis and the block fills x > 0, y < 0: this is the door's upper
-    left corner, seen from the room. The bend axis is inside the block, at (inset, -inset).
+    left corner, seen from the room. The main arc's axis is inside the block, at (inset, -inset).
     The part is its own mirror image across the diagonal, so the same print turned a quarter
     turn fits the upper right corner.
 
-Print orientation: on its back, z up. The lip is the only overhang and stops at 45 degrees, so
-it needs no supports.
+Print orientation: on its back, z up. The lips are the only overhangs and stop at 45 degrees,
+so it needs no supports.
 """
 
 from dataclasses import dataclass, field
-from math import cos, degrees, hypot, radians, sin, sqrt
+from math import atan2, cos, degrees, radians, sqrt
 
-from build123d import Circle, Part, Pos, Rectangle, Rot, Sketch, extrude
+from build123d import Circle, Part, Plane, Pos, Rectangle, Rot, Sketch, extrude
 
 from .bend import FAR, MIN, BendParams, swept, void
 
@@ -40,19 +48,17 @@ from .bend import FAR, MIN, BendParams, swept, void
 # a 6.05 mm bore on a 1.5 mm plate. Published as 6 mm, so the clearance is what is left over.
 BASELINE = BendParams(clearance=0.025, base_t=1.5)
 
-MAX_SQUEEZE = 0.8  # most the cable's jacket can be asked to give on the way past the keeper
+DIAGONAL = Plane(origin=(0, 0, 0), z_dir=(1, 1, 0))  # mirror plane through the block's corner
 
 
 @dataclass(frozen=True)
 class DoorCornerParams:
     bend: BendParams = field(default_factory=lambda: BASELINE)
-    apex_t: float = 6.0  # material on the diagonal, between the part's inner corner and the cable
+    apex_t: float = 1.8  # material at the block's corner, on the diagonal; sets how far out the cable swings
     gap: float = 0.5  # clearance to the block's two faces, for paint and caulk
-    relief: float = 1.0  # cut-back at the block's corner
-    keeper_len: float = 5.0  # along the cable; longer is harder to press the cable past
-    keeper_t: float = 1.6
-    keeper_wrap: float = 0.0  # degrees the keeper rises above the cable's axis; over 0 overhangs
-    rings: int = 2  # grooves in the top
+    run_gap: float = 1.2  # between the block's face and the cable where the cable enters and leaves
+    clasp_len: float = 8.0  # length of each clasp, along the cable
+    rings: int = 1  # grooves in the top of the lobe, echoing the rings turned into the block
     ring_pitch: float = 3.6
     ring_w: float = 2.0
     ring_depth: float = 0.8
@@ -60,13 +66,15 @@ class DoorCornerParams:
     def __post_init__(self) -> None:
         b = self.bend
         if self.inset <= 0:
-            raise ValueError("apex_t this large puts the bend axis outside the block")
-        if self.apex_t - self.relief < 2.0:
-            raise ValueError("relief leaves under 2 mm of the part at the block's corner")
-        if not 0 <= self.keeper_wrap <= 45:
-            raise ValueError("keeper_wrap over 45 degrees needs supports")
-        if not b.cable_d - MAX_SQUEEZE <= self.mouth < b.cable_d:
-            raise ValueError("the mouth has to be narrower than the cable, by no more than MAX_SQUEEZE")
+            raise ValueError("apex_t this large puts the main arc's axis outside the block")
+        if self.apex_t < 1.2:
+            raise ValueError("apex_t under 1.2 mm is too thin to print at the block's corner")
+        if self.run_gap < self.lip_cover + 0.2:
+            raise ValueError("run_gap too small: the cable cannot pass the clasp's lip")
+        if self.run_x >= b.centre_r - self.inset:
+            raise ValueError("run_gap this wide puts the cable outside the main arc: there is no ramp")
+        if not 0 < self.clasp_arc < self.ramp_arc:
+            raise ValueError("clasp_len has to be shorter than the ramp")
         if self.rings and self.ring_pitch - self.ring_w / 2 < b.tip_r - b.bend_r + 0.8:
             raise ValueError("the first groove would cut into the lip")
         if self.rings and self.ring_pitch < self.ring_w + 0.8:
@@ -74,53 +82,97 @@ class DoorCornerParams:
 
     @property
     def inset(self) -> float:
-        """How far inside the block's corner the bend axis sits, along each face."""
+        """How far inside the block's corner the main arc's axis sits, along each face."""
         return (self.bend.bend_r - self.apex_t) / sqrt(2) - self.gap
 
     @property
     def r_out(self) -> float:
-        """Outer radius of the back: as far as the cable hides it."""
+        """Radius of the cable's far surface about the axis of the arc it is on."""
         return self.bend.centre_r + self.bend.bore_r
 
     @property
-    def run_offset(self) -> float:
-        """Distance of the cable's axis from each face of the block where it leaves the part."""
-        return self.bend.centre_r - self.inset
+    def bulge(self) -> float:
+        """How far the cable's far surface swings out from each face of the block."""
+        return self.r_out - self.inset
 
     @property
-    def mouth(self) -> float:
-        """Lip tip to keeper tip: the gap the cable is pressed through."""
-        b, wrap = self.bend, radians(self.keeper_wrap)
-        lip = (b.tip_r, b.centre_h + b.bore_r * sin(radians(b.lip_wrap)))
-        keeper = (b.centre_r + b.bore_r * cos(wrap), b.centre_h + b.bore_r * sin(wrap))
-        return hypot(keeper[0] - lip[0], keeper[1] - lip[1])
+    def lip_cover(self) -> float:
+        """How far the cable has to move sideways to come out from under a lip."""
+        b = self.bend
+        return b.cable_d / 2 - b.bore_r * cos(radians(b.lip_wrap))
+
+    @property
+    def run_x(self) -> float:
+        """Distance of the cable's axis from the block's face where it enters and leaves."""
+        return self.run_gap + self.bend.cable_d / 2
+
+    @property
+    def _ramp_offset(self) -> tuple[float, float]:
+        """From the left ramp's axis to the main arc's axis: (across, along) the block's side."""
+        c = self.bend.centre_r
+        across = self.inset + self.run_x + c
+        return across, sqrt((2 * c) ** 2 - across**2)
+
+    @property
+    def ramp_centre(self) -> tuple[float, float]:
+        """Axis of the left ramp. The right ramp's is its mirror image across the diagonal."""
+        across, along = self._ramp_offset
+        return self.inset - across, -self.inset - along
+
+    @property
+    def ramp_arc(self) -> float:
+        """Degrees each ramp turns through."""
+        across, along = self._ramp_offset
+        return degrees(atan2(along, across))
+
+    @property
+    def clasp_arc(self) -> float:
+        return degrees(self.clasp_len / self.bend.centre_r)
+
+    @property
+    def tail(self) -> float:
+        """How far along each face of the block the part reaches from the corner."""
+        return -self.ramp_centre[1]
+
+    @property
+    def _reach(self) -> float:
+        """A radius about the ramp's axis that is past the block's face for the whole ramp."""
+        return -self.ramp_centre[0] / cos(radians(self.ramp_arc)) + 1
 
 
-def _rings(p: DoorCornerParams) -> Sketch:
-    """Round-bottomed grooves in the top, drawn as (r, h), counted inward from the lip."""
-    rho = (p.ring_w**2 / 4 + p.ring_depth**2) / (2 * p.ring_depth)  # radius giving ring_w at the top
-    grooves = Sketch()
-    for i in range(1, p.rings + 1):
-        grooves += Pos(p.bend.tip_r - i * p.ring_pitch, p.bend.top_h + rho - p.ring_depth) * Circle(rho)
-    return grooves
+def _lobe(p: DoorCornerParams) -> Part:
+    """Main arc, about its own axis: solid from the axis out to the cable, with the cove and lip.
 
-
-def _keeper(p: DoorCornerParams) -> Part:
-    """The wall outside the cable, centred on the diagonal, about the bend axis."""
+    The grooves in its top are round-bottomed and counted inward from the lip. They run the length
+    of the lobe and pass behind the block's corner.
+    """
     b = p.bend
-    top = b.centre_h + b.bore_r * sin(radians(p.keeper_wrap))
-    section = Pos(b.centre_r, 0) * Rectangle(b.bore_r + p.keeper_t, top, align=MIN)
-    section -= Pos(b.centre_r, b.centre_h) * Circle(b.bore_r)
-    arc = degrees(p.keeper_len / p.r_out)
-    return Rot(0, 0, 135 - arc / 2) * swept(section, arc)
+    section = Rectangle(p.r_out, b.top_h, align=MIN) - void(b, p.r_out)
+    rho = (p.ring_w**2 / 4 + p.ring_depth**2) / (2 * p.ring_depth)  # radius giving ring_w at the top
+    for i in range(1, p.rings + 1):
+        section -= Pos(b.tip_r - i * p.ring_pitch, b.top_h + rho - p.ring_depth) * Circle(rho)
+    return Rot(0, 0, 90 - p.ramp_arc) * swept(section, 90 + 2 * p.ramp_arc)
+
+
+def _ramp(p: DoorCornerParams) -> Part:
+    """Left ramp, about its own axis, from the tail (on +x) round to where the main arc takes over.
+
+    About this axis the block is at larger r and the inside of the bend at smaller r.
+    """
+    b = p.bend
+    # Clasp: bend.turn's section, with the back carried on to the block.
+    clasp = Pos(b.fence_r, 0) * Rectangle(p._reach - b.fence_r, b.top_h, align=MIN) - void(b, p._reach)
+    # Fill: solid on the block side, a cove up to the cable's axis, open above and outside.
+    inner = b.centre_r - b.bore_r
+    fill: Sketch = Pos(inner, 0) * Rectangle(p._reach - inner, b.top_h, align=MIN)
+    fill -= Pos(b.centre_r, b.centre_h) * Circle(b.bore_r)
+    fill -= Pos(inner, b.base_t) * Rectangle(b.bore_r, b.top_h, align=MIN)
+    fill -= Pos(b.centre_r, b.centre_h) * Rectangle(b.bore_r, b.top_h, align=MIN)
+    return swept(clasp, p.clasp_arc) + Rot(0, 0, p.clasp_arc) * swept(fill, p.ramp_arc - p.clasp_arc)
 
 
 def make(p: DoorCornerParams = DoorCornerParams()) -> Part:
-    b = p.bend
-    section = Rectangle(p.r_out, b.top_h, align=MIN) - void(b, p.r_out) - _rings(p)
-    quarter = Rot(0, 0, 90) * swept(section, 90) + _keeper(p)
-    part = Pos(p.inset, -p.inset, 0) * quarter
-    # The block, grown by the gap, and a rounder cut at its corner.
+    ramp = Pos(*p.ramp_centre, 0) * _ramp(p)
+    part = Pos(p.inset, -p.inset, 0) * _lobe(p) + ramp + ramp.mirror(DIAGONAL)
     block = Pos(-p.gap, p.gap) * Rot(0, 0, -90) * Rectangle(FAR, FAR, align=MIN)
-    block += Pos(-p.gap, p.gap) * Circle(p.relief)
-    return part - extrude(block, b.top_h)
+    return part - extrude(block, p.bend.top_h)
