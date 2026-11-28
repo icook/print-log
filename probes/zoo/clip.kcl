@@ -1,0 +1,69 @@
+// UNRUN: written 2026-11-25 against zoo.dev/docs kcl-std (KCL 3.0-era docs); legacy pipeline style, never executed.
+// Straight snap-in cable clip, mm. Reference: bbox 8.8 x 7.751 x 12.0, volume 335.66 mm^3.
+// Corner rounding (R 0.4 at the four slot corners) is built into the 2D profile as explicit arcs,
+// because the std lib only has 3D edge fillets (std::solid::fillet), no 2D sketch-corner fillet.
+
+// ---- parameters (mm) ----
+boreR = 3.2
+wall = 1.2
+plateW = 8.8
+plateT = 1.2
+slotW = 4.6
+cornerR = 0.4
+depth = 12
+
+// ---- derived ----
+outerR = boreR + wall
+cy = outerR // ring centre y (ring centre x = 0)
+hs = slotW / 2 // slot half-width
+
+// plate/ring junction: outer circle meets y = plateT
+jx = sqrt(outerR * outerR - (cy - plateT) * (cy - plateT))
+
+// outer corner fillet (slot wall x = hs meets outer circle), centre inside material
+ocx = hs + cornerR
+ocy = cy + sqrt((outerR - cornerR) * (outerR - cornerR) - ocx * ocx)
+otx = ocx * outerR / (outerR - cornerR) // tangent point on outer circle
+oty = cy + (ocy - cy) * outerR / (outerR - cornerR)
+// arc midpoint = centre + R * unit(u1 + u2); u1 = (tangent - centre)/R, u2 = (-1, 0) toward the wall point
+ou1x = (otx - ocx) / cornerR
+ou1y = (oty - ocy) / cornerR
+oLen = sqrt((ou1x - 1) * (ou1x - 1) + ou1y * ou1y)
+omx = ocx + cornerR * (ou1x - 1) / oLen
+omy = ocy + cornerR * ou1y / oLen
+
+// inner corner fillet (slot wall x = hs meets bore circle), centre inside material
+icx = hs + cornerR
+icy = cy + sqrt((boreR + cornerR) * (boreR + cornerR) - icx * icx)
+btx = icx * boreR / (boreR + cornerR) // tangent point on bore circle
+bty = cy + (icy - cy) * boreR / (boreR + cornerR)
+// u1 = (-1, 0) toward the wall point, u2 = (tangent - centre)/R
+iu2x = (btx - icx) / cornerR
+iu2y = (bty - icy) / cornerR
+iLen = sqrt((iu2x - 1) * (iu2x - 1) + iu2y * iu2y)
+imx = icx + cornerR * (iu2x - 1) / iLen
+imy = icy + cornerR * iu2y / iLen
+
+// ---- profile: one closed loop, counter-clockwise, mirrored about x = 0 ----
+clipProfile = startSketchOn(XY)
+  |> startProfile(at = [-plateW / 2, 0])
+  |> line(endAbsolute = [plateW / 2, 0])
+  |> line(endAbsolute = [plateW / 2, plateT])
+  |> line(endAbsolute = [jx, plateT])
+  // outer ring, right side, up to the outer corner fillet
+  |> arc(interiorAbsolute = [outerR, cy], endAbsolute = [otx, oty])
+  |> arc(interiorAbsolute = [omx, omy], endAbsolute = [hs, ocy])
+  // slot wall down, then the inner corner fillet onto the bore
+  |> line(endAbsolute = [hs, icy])
+  |> arc(interiorAbsolute = [imx, imy], endAbsolute = [btx, bty])
+  // bore, clockwise through its bottom
+  |> arc(interiorAbsolute = [0, cy - boreR], endAbsolute = [-btx, bty])
+  // left side mirrors the right
+  |> arc(interiorAbsolute = [-imx, imy], endAbsolute = [-hs, icy])
+  |> line(endAbsolute = [-hs, ocy])
+  |> arc(interiorAbsolute = [-omx, omy], endAbsolute = [-otx, oty])
+  |> arc(interiorAbsolute = [-outerR, cy], endAbsolute = [-jx, plateT])
+  |> line(endAbsolute = [-plateW / 2, plateT])
+  |> close()
+
+clip = extrude(clipProfile, length = depth)
