@@ -5,7 +5,8 @@
 default:
     @just --justfile {{justfile()}} --list fab
 
-# Check models: valid solid, expected size, fit constraints. One model while iterating: `test -k bend`
+# Check models: valid solid, expected size, fit constraints. Four workers; `test -n 0` for one process.
+# One model while iterating: `test -k bend`
 [positional-arguments]
 test *args:
     uv run pytest -q "$@"
@@ -28,6 +29,6 @@ watch model:
 fea *args:
     uv run python fea.py {{args}}
 
-# Write build/<model>.step and build/<model>.stl for every registered model
-export:
-    uv run python export.py
+# Write build/<model>.step and build/<model>.stl; every registered model unless named
+export *models:
+    uv run python export.py {{models}}

@@ -749,7 +749,7 @@ def _bores(r: Rack, xs: tuple[float, ...]) -> Part:
 
 def _bed(part: Part, r: Rack) -> Part:
     """Cut off flat at the bed."""
-    return part & _block(-500, 500, -50, 500, r.bottom, r.top + 50)
+    return part & _block(-500, 500, -50, 500, r.bottom, r.bottom + 1000)
 
 
 def _eased(part: Part, r: Rack, rounded: bool) -> Part:

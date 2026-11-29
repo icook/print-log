@@ -16,9 +16,11 @@ dev = [
     "pillow>=13.0.0",
     "pyamg>=5.4.1",
     "pytest>=9.2.0",
+    "pytest-xdist>=3.8.0",
     "scikit-fem>=12.0.2",
 ]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
 testpaths = ["tests"]
+addopts = "-n 4"  # four workers: full suite ~270 s against ~20 min serial, ~9.5 GB peak. `-n 0` for one process

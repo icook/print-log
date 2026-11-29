@@ -1,12 +1,11 @@
 from dataclasses import replace
-from math import radians, sin, sqrt, tan
+from math import radians, sqrt, tan
 
-import numpy as np
 import pytest
-from build123d import Axis, Box, Cylinder, Polygon, Pos, Rot, Vector, revolve
+from build123d import Axis, Box, Cylinder, Polygon, Pos, Rot, revolve
 
 from fea import solve
-from geometry import TOL, overlap
+from geometry import TOL, overhangs, overlap
 from models.plier_rack import MOUNT as M
 from models.plier_rack import (ONE, PAIR, THICKER, VARIANTS, WIDER, _pad, _post, _ring, _rounded, _sharp, anchor,
                                anchor_printed, anchors, anchors_thicker, anchors_wider)
@@ -223,26 +222,6 @@ def test_the_keys_and_keyways_are_eased_at_the_bed_like_every_other_edge(loops):
     way = 12 * 0.02 * 0.02 - overlap(loops, slab(M.seat + 1.2))
     was = 12 * 0.02 * 0.02 - overlap(block(rounded=False), slab(M.seat + 1.2))
     assert way == pytest.approx(was + 2 * (R.bed_c - 0.02) * 0.02 * 0.02, rel=0.02)
-
-
-def overhangs(part, r):
-    """Faces of a sharp-edged piece that lean out more than `overhang` from upright as it prints,
-    leaving out the bed: (normal, lowest corner, highest corner) of each."""
-    limit = -sin(radians(r.overhang)) - 1e-3
-    found = []
-    for face in part.faces():
-        points, triangles = face.tessellate(0.02, 0.2)
-        v = np.array([(p.X, p.Y, p.Z) for p in points])
-        steep = []
-        for t in triangles:
-            centre = v[list(t)].mean(axis=0)
-            n = face.normal_at(Vector(*centre))
-            if np.array([n.X, n.Y, n.Z]) @ np.array(r.up) < limit and centre[2] > r.bottom + 1e-3:
-                steep.append(v[list(t)])
-        if steep:
-            steep = np.concatenate(steep)
-            found.append((face.normal_at(), steep.min(axis=0), steep.max(axis=0)))
-    return found
 
 
 @pytest.mark.parametrize("build, r, posts", [(make, R, 2), (make, ONE, 2), (post, R, 1)])
@@ -514,7 +493,7 @@ def test_a_prong_springs_out_for_the_screw_without_being_stretched_too_far():
 def test_the_pry_is_carried_by_the_two_seats_and_the_backs_bottom_edge():
     """A hand's push down on the middle loop (computed at 1.5 mm elements; the load and the modulus
     are assumed). The posts and the back wall hardly move: the give is the loops' walls bending."""
-    st = study.study()
+    st = study.STUDY  # the one object, so the mesh and matrix built for one case are kept for the next
     result = solve("plier-rack", st, st.cases[0])
     assert result.reaction == pytest.approx([0, 0, study.PUSH], abs=1e-3)
     carried, pulling = result.rests[0]
@@ -533,7 +512,7 @@ def test_the_pry_is_carried_by_the_two_seats_and_the_backs_bottom_edge():
 def test_a_push_on_the_end_loop_bends_its_walls_no_harder_than_the_first_holders_ring():
     """The same push on the loop at one end (computed at 1.5 mm; load and modulus assumed). The walls
     read 20 MPa, where the first holder's ring read 19: `ring` is what holds that, as its cube."""
-    st = study.study()
+    st = study.STUDY  # the one object, so the mesh and matrix built for one case are kept for the next
     result = solve("plier-rack", st, st.cases[3])
     assert result.reaction == pytest.approx([0, 0, study.PUSH], abs=1e-3)
     assert result.travel[0] == pytest.approx(2.21, rel=0.1)

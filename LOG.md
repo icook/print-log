@@ -69,3 +69,13 @@ The models' docstrings hold the reasoning and the numbers. This file holds the s
 7. **Other ways to hold a post were listed** (cone, TPU sleeve, rivet nut, opposed hooks, zip
    tie, magnets, bolt and nut, tape) with rough filament, strength and ease. All estimates.
    Isaac: the zip tie "sounds relatively promising". Nothing modelled.
+
+## 2026-11-29: sixteen holder prototypes
+
+Sixteen pegboard holders were modelled from a list of concepts: `plate-rack`, `cutter-ridge`,
+`tape-rail`, `clamp-bar`, `screwdriver-comb`, `drill-holster`, `caliper-cradle` and
+`caliper-bumper`, `tweezer-fins`, `hammer-saddle` and `mallet-saddle`, `wrench-spine`,
+`driver-block` and `hex-key-comb`, `spool-peg`, `parts-tray`. All hang on the plier-rack posts'
+keys through the shared `models/pegblock.py`. Every tool dimension is assumed; nobody measured a
+tool. Nothing printed. The key and the anchor are still unproven, so none of these has been tried
+on a board either.

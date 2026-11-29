@@ -36,10 +36,10 @@ import pyamg
 from build123d import export_brep
 from PIL import Image, ImageDraw, ImageFont
 from scipy.sparse.linalg import cg
-from skfem import Basis, ElementTetP1, ElementTetP2, ElementVector, FacetBasis, Functional, LinearForm
+from skfem import Basis, BilinearForm, ElementTetP1, ElementTetP2, ElementVector, FacetBasis, Functional, LinearForm
 from skfem import Mesh, asm, condense
-from skfem.helpers import sym_grad
-from skfem.models.elasticity import lame_parameters, linear_elasticity, linear_stress
+from skfem.helpers import ddot, sym_grad, trace
+from skfem.models.elasticity import lame_parameters, linear_stress
 from sksparse.cholmod import CholmodNotPositiveDefiniteError, cho_factor
 
 import render
@@ -181,13 +181,26 @@ def mesh(part, size: float) -> Mesh:
         return Mesh.load(str(msh))
 
 
+def _stiffness(lam: float, mu: float) -> BilinearForm:
+    """Isotropic linear elasticity, 2 mu e(u):e(v) + lam tr e(u) tr e(v). The same form as skfem's
+    `linear_elasticity`, which builds the full stiffness tensor with C() and eye() and assembles
+    1.8x slower on the rack's 211,000 unknowns (40.7 s to 22.9 s, matrices equal to 2e-16)."""
+
+    @BilinearForm
+    def form(u, v, w):
+        eu, ev = sym_grad(u), sym_grad(v)
+        return 2.0 * mu * ddot(eu, ev) + lam * trace(eu) * trace(ev)
+
+    return form
+
+
 @lru_cache(maxsize=2)
 def assembled(part: Callable[[], object], material: Material, size: float):
     """The mesh of a part and its stiffness matrix: a third of the work, and the same for every
     load case, so the last two are kept."""
     grid = mesh(part(), size)
     basis = Basis(grid, ELEMENT)
-    return grid, basis, asm(linear_elasticity(*lame_parameters(material.modulus, material.poisson)), basis)
+    return grid, basis, asm(_stiffness(*lame_parameters(material.modulus, material.poisson)), basis)
 
 
 DIRECT_UP_TO = 400_000  # unknowns. Above this a factor would not fit beside the mesh (see _solved)
