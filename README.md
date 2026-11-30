@@ -55,6 +55,42 @@ about 4.5 minutes against about 20 serial, peaking near 9 GB across all workers 
 the stress solves dominate). `-n 0` runs one process. If the host is busy, capping each worker's
 threads (`OMP_NUM_THREADS=3 OPENBLAS_NUM_THREADS=3`) took 242 s against 272 s in one noisy pair of runs.
 
+## Setup
+
+`uv sync` builds `scikit-sparse` from source (it ships no wheel), so it needs SuiteSparse's headers
+and libraries first.
+
+- **macOS:** `brew install suite-sparse`, then `uv sync`.
+- **Linux without sudo:** unpack the Ubuntu SuiteSparse debs into a private prefix and point the
+  build at it. Checked on Ubuntu 24.04 (SuiteSparse 7.6.1); the debs are `libsuitesparse-dev`,
+  `libcholmod5`, `libamd3`, `libcamd3`, `libcolamd3` and `libccolamd3`.
+
+  ```sh
+  S=$HOME/.local/share/fab/sysroot; L=$S/usr/lib/x86_64-linux-gnu
+  mkdir -p $S/deb && cd $S/deb
+  apt-get download libsuitesparse-dev libcholmod5 libamd3 libcamd3 libcolamd3 libccolamd3
+  for d in *.deb; do dpkg -x "$d" "$S"; done
+  cd - && SUITESPARSE_INCLUDE_DIR=$S/usr/include/suitesparse SUITESPARSE_LIBRARY_DIR=$L \
+    LDFLAGS="-L$L -Wl,--disable-new-dtags,-rpath,$L" uv sync
+  ```
+
+  The `-rpath` with `--disable-new-dtags` makes it an RPATH rather than a RUNPATH, so
+  `libcholmod`'s own dependencies resolve inside the prefix. The `.venv` then depends on that
+  prefix staying where it is. The exact commands above are reconstructed from the working
+  setup (the prefix, the debs and the venv's RPATH were inspected); the `apt-get download` and
+  `uv sync` lines have not been re-run from scratch. If `libsuitesparse-dev` is installed
+  system-wide, none of this is needed.
+- **CalculiX (only for `probes/impact`):** `probes/impact/ccx-env.sh` is meant to be sourced
+  before those scripts (`runccx.sh` does it, `step3.py` reads it). It expects the Ubuntu
+  CalculiX 2.21 package unpacked into the same prefix, `$HOME/.local/share/fab/sysroot`, and
+  sets `LD_LIBRARY_PATH` to the prefix's lib directories (plus a `stub` directory) and `CCX` to
+  `$S/usr/bin/ccx`. The debs in the working setup were `calculix-ccx`, `libarpack2t64`,
+  `libblas3`, `liblapack3`, `libopenblas0-pthread`, `libgfortran5` and `libspooles2.2t64`, all
+  unpacked with `dpkg -x` as above. The `stub` directory holds a `libmpi.so.40` built from a
+  three-symbol C file (`ompi_mpi_byte`, `ompi_mpi_double`, `ompi_mpi_int`) so `ccx` loads without
+  MPI; how it was compiled is not recorded here (presumably `cc -shared -fPIC`). The core
+  models, tests and the scikit-fem studies need none of this.
+
 ## Looking at a model
 
 ```sh
@@ -119,7 +155,7 @@ which are then solved side by side in threads (about 20 s for four), and the she
 Up to 400,000 unknowns the solver factors the matrix (CHOLMOD, from scikit-sparse): 8 s a case on
 the holder against 50 to 86 s for conjugate gradients, with a far smaller residual. Above that, as
 at `--halve`, the factor would not fit beside the mesh and the multigrid solver is used instead.
-scikit-sparse builds against Homebrew's SuiteSparse: `brew install suite-sparse` before `uv sync`.
+scikit-sparse builds against SuiteSparse; see Setup.
 
 Watch every member that carries load. A place that is not watched is not reported, however dark
 it is on the sheet: the front bar of the holder's first frame was the most pulled place in the
