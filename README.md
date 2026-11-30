@@ -247,3 +247,13 @@ send it by hand.
 
 `demo-plate.stl` arrives as a single object. Right-click it and choose Split, To Objects, to move
 or drop a part.
+
+## Licence
+
+- **Code** (`*.py`, shell scripts, the justfile, configuration): [MIT](LICENSE).
+- **Models' geometry outputs, drawings, renders, published files and documentation**
+  (including this README and everything under `archive/`):
+  [Creative Commons Attribution 4.0](LICENSE-CC-BY-4.0.md) (CC BY 4.0).
+
+Third-party models surveyed under `references/` are linked, never copied, and keep their own
+licences.
