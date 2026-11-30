@@ -1,6 +1,6 @@
 # Off-the-shelf cable clips: survey for a 6 mm Cat6 run
 
-Surveyed 2026-11-21 for issue #64. Use case: one round white Cat6 cable, about 6 mm, along the top
+Surveyed 2026-11-21. Use case: one round white Cat6 cable, about 6 mm, along the top
 of white baseboards, round inside and outside corners, and round a sliding door frame.
 
 **Mounting, decided after the survey:** adhesive only, foam mounting tape or hot glue. The

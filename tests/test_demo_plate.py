@@ -31,7 +31,7 @@ def test_export_writes_step_and_stl_for_the_models_named(tmp_path):
 
 
 def test_export_takes_every_registered_name_and_refuses_an_unknown_one():
-    assert resolve() == list(MODELS)  # no names: all of them, as `dotf fab export` always did
+    assert resolve() == list(MODELS)  # no names: all of them, as `just export` always did
     assert resolve(list(MODELS)) == list(MODELS)  # no registered name is refused, none is built
     with pytest.raises(ValueError, match="unknown model no-such-model"):
         resolve(["clip", "no-such-model"])

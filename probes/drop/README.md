@@ -1,6 +1,6 @@
 # drop probe: MuJoCo drop of the hammer stand-in into the hammer saddle
 
-Run from this directory (outputs go to `tools/fab/build/probes/drop/`):
+Run from this directory (outputs go to `build/probes/drop/`):
 
     uv run --project ../.. --with mujoco --with scipy python geometry_check.py   # hulls vs the real solid
     uv run --with mujoco --with matplotlib python experiments.py                 # a, b, c, d, stiffness (~6 min)

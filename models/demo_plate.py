@@ -1,4 +1,4 @@
-"""Demo plate for issue #65: three sizes of the minimal clip and one bird clip, in a row.
+"""Demo plate: three sizes of the minimal clip and one bird clip, in a row.
 
 One file to open in the slicer, already laid out in print orientation. Left to right: clips for a
 5.6, 6.0 and 6.4 mm cable carrying one, two and three notches in the back, then the bird clip

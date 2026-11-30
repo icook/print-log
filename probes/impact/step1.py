@@ -1,6 +1,6 @@
 """Step 1: the hammer's weight on the saddle, repo linear solver (glued keyways).
 
-Run from tools/fab:  PYTHONPATH=. uv run python probes/impact/step1.py [size_mm]
+Run from the repository root:  PYTHONPATH=. uv run python probes/impact/step1.py [size_mm]
 Writes build/probes/impact/step1-{size}.json and the PNGs.  Nothing here edits studies/ or fea.py.
 """
 

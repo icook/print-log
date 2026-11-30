@@ -1,6 +1,6 @@
 """Step 3: the saddle and its two posts as separate bodies, contact in CalculiX.
 
-Run from tools/fab:  PYTHONPATH=. uv run python probes/impact/step3.py [--tie] [--nominal] [size]
+Run from the repository root:  PYTHONPATH=. uv run python probes/impact/step3.py [--tie] [--nominal] [size]
   default   seated (see below), contact with friction 0.3 between keyways and keys and pad faces and post faces
   --tie     the same mesh with the contact pairs replaced by *TIE: glued, in the same pipeline
   --nominal the saddle where it is drawn (flank clearance 0.15 mm, tip 0.2 mm) instead of seated

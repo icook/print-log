@@ -1,6 +1,6 @@
 # loaded probe: tools in the hammer saddle (all tool dimensions ASSUMED)
 
-Run from tools/fab:
+Run from the repository root:
 
     uv run python -m probes.loaded.tools      # the three stand-ins, bounding boxes and centroids
     uv run python -m probes.loaded.seat       # six pairings: seat, booleans, distances -> build/probes/loaded/results.json

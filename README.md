@@ -1,12 +1,10 @@
-# tools/fab: printed parts as code
+# print-log: printed parts as code
 
-A part is a Python file. `dotf fab export` turns every model into a STEP and an STL, and a person
+A part is a Python file. `just export` turns every model into a STEP and an STL, and a person
 slices and prints them from Bambu Studio. Nothing here talks to the printer.
 
-Used in place, never stowed.
-
 ```
-tools/fab/
+print-log/
   models/
     __init__.py     MODELS registry: name -> function returning the part
     clip.py         straight snap-in clip for one round cable (prototype)
@@ -31,7 +29,7 @@ tools/fab/
   view.py           sends a model to the live viewer, again on every save with --watch
   fea.py            writes build/fea/<study>-<case>.png: tension and movement under a load
   probes/           the same clip written for other CAD tools, to compare them; not models
-  justfile          `dotf fab test`, `export`, `render`, `viewer`, `watch`, `fea`
+  justfile          `just test`, `export`, `render`, `viewer`, `watch`, `fea`
   AGENTS.md         rules for agents doing CAD work here
   build/            generated geometry, gitignored
 ```
@@ -48,8 +46,8 @@ tools/fab/
   `make(params)` function, register it in `models/__init__.py`, and add `tests/test_<name>.py`.
 
 ```sh
-dotf fab test      # every model: valid solid, size, fit constraints (pytest-xdist, four workers)
-dotf fab export    # build/<name>.step and .stl for every model; `export clip` for one
+just test      # every model: valid solid, size, fit constraints (pytest-xdist, four workers)
+just export    # build/<name>.step and .stl for every model; `export clip` for one
 ```
 
 The suite runs on four pytest-xdist workers by default (`addopts` in `pyproject.toml`): 626 tests in
@@ -60,11 +58,11 @@ threads (`OMP_NUM_THREADS=3 OPENBLAS_NUM_THREADS=3`) took 242 s against 272 s in
 ## Looking at a model
 
 ```sh
-dotf fab test -k bend         # one model's tests, a few seconds, while iterating
-dotf fab test -n 0 -x         # one process, stop at the first failure (workers are the default)
-dotf fab render wall-corner   # build/render/wall-corner.png and its measurements
-dotf fab viewer               # leave running; open http://127.0.0.1:3939/viewer
-dotf fab watch wall-corner    # in a second terminal: the viewer follows every save
+just test -k bend         # one model's tests, a few seconds, while iterating
+just test -n 0 -x         # one process, stop at the first failure (workers are the default)
+just render wall-corner   # build/render/wall-corner.png and its measurements
+just viewer               # leave running; open http://127.0.0.1:3939/viewer
+just watch wall-corner    # in a second terminal: the viewer follows every save
 ```
 
 The render is a sheet of top, front, right and isometric views at one scale with a 10 mm bar. It
@@ -75,9 +73,9 @@ shows up in about three seconds and the camera stays where it was.
 ## Stress analysis
 
 ```sh
-dotf fab fea cantilever           # build/fea/cantilever-tip-load.png, peak tension, movement
-dotf fab fea cantilever --halve   # again with elements half the size
-dotf fab fea plier-holder slot_w=19.0,19.4 ring=12,15  # every combination, one table, in parallel
+just fea cantilever           # build/fea/cantilever-tip-load.png, peak tension, movement
+just fea cantilever --halve   # again with elements half the size
+just fea plier-holder slot_w=19.0,19.4 ring=12,15  # every combination, one table, in parallel
 ```
 
 A study (`studies/<name>.py`) names a part, a material and load cases: which surfaces are held,
@@ -131,8 +129,8 @@ part and went unseen until it was added.
 which the solver matches within 1% (`tests/test_fea.py`). It also shows a climbing peak, at the
 rigidly held end.
 
-The handoff this started from named CalculiX as the solver. It has no Homebrew formula, so it
-would have been built from source; scikit-fem installs with `uv sync` and takes the supports and
+CalculiX was the first solver considered. It has no Homebrew formula, so it would have been
+built from source; scikit-fem installs with `uv sync` and takes the supports and
 loads as Python. SciPy's own solver ran past six minutes at 225,000 unknowns where the multigrid
 solver used here (PyAMG) took 23 seconds.
 
@@ -142,14 +140,14 @@ solver used here (PyAMG) took 23 seconds.
 | --- | --- | --- |
 | `clip` | Prototype, NOT DIMENSIONALLY VALIDATED | Nominal 6.0 mm cable. Flat back for foam tape or hot glue, 8.8 x 12 mm at the defaults. Prints with the C profile flat on the bed. |
 | `bird-clip` | Prototype, NOT DIMENSIONALLY VALIDATED, look not yet judged | The clip with a 22 x 10.6 mm bird silhouette standing 2.4 mm off the wall above the cable. Prints tail down with no supports. |
-| `demo-plate` | Layout only | Clips for a 5.6, 6.0 and 6.4 mm cable (one, two and three notches in the back) and the bird clip, in a row for one print. Issue #65. |
+| `demo-plate` | Layout only | Clips for a 5.6, 6.0 and 6.4 mm cable (one, two and three notches in the back) and the bird clip, in a row for one print. |
 | `door-inside-corner` | Prototype, NOT DIMENSIONALLY VALIDATED | Where the baseboard meets a door casing and the cable turns up the casing. A strip on the inside of the bend, no wider than the cable and its fence: 31 x 31 x 7.7 mm overall, 7.7 mm wide, flat back taped to the wall. Nothing sits on the baseboard and the corner the cable cuts across stays open. Rounded shoulder, ends that roll down to the plate. A cove with a lip, not a snap clip: see `models/bend.py`. No adornment socket. |
 | `wall-corner` | Prototype, NOT DIMENSIONALLY VALIDATED | Where two walls meet. The door inside corner's strip lying flat, plate down, with the fence toward the room; each end carries on 18 mm along its wall as a plate under the cable and a flat behind it, 7.7 mm tall and 1.5 mm thick, which is what is taped. 51 x 51 x 7.7 mm overall, nothing in the corner itself. The cable pulls it away from the corner, so the tape carries the load. No adornment socket. Prints plate down, no supports. |
 | `door-corner` | Prototype, NOT DIMENSIONALLY VALIDATED | Fits against the corner block at the top of a door casing and carries the cable round it. The cable enters and leaves 1.2 mm from the block and swings 15 mm out at the corner. 60 x 60 x 7.7 mm crescent, flat back, one groove. A cove with a lip round the corner, a ramp and a clasp on each side; nothing flexes. One print fits both upper corners. Two sockets in the face toward the room. |
 | `mount-key` | Prototype, NOT DIMENSIONALLY VALIDATED | The loose key that joins an adornment to a guide. 4.6 x 6.4 x 1.2 mm, printed flat. Reprint it to tune the fit. |
 | `peg-coupon` | Prototype, NOT DIMENSIONALLY VALIDATED | For the steel pegboard. An octagonal hub with eight straight pegs, 5.6 to 7.0 mm wide in 0.2 mm steps, each numbered. 52 x 52 x 5.25 mm. The nominal hole is 6.35 mm, not measured. Push each peg into a hole and note the widest that goes in by hand. Pegs are round with a flat top and bottom, the section a side-printed mount will have. Prints flat, numbers up, no supports. |
-| `plier-holder` | Prototype, NOT DIMENSIONALLY VALIDATED | For the steel pegboard, one column wide (23.4 mm, 2 mm clear of the next). A plate on a hook and one short peg, 25.4 mm apart (measured), with an empty pocket for a 10 x 3 mm disc magnet between them. Each hole has a rim pressed back round it, 3 mm deep (measured), and the board stands 15.5 mm off the wall (measured), so the hook is a straight shank through the rim and an 8 mm quarter bend, 5.4 mm thick, with a domed end, reaching 13.7 mm behind the face: 0.23 mm of room hanging it on through the 6.32 mm holes of the smaller board and 0.31 through the 6.48 of the other (holes measured; room computed, side-section motion check). The lower peg is 5.8 mm at its root, tapers 5 degrees a side and ends in a dome; optional crush ribs (`rib`). A closed ring at the top, its front leaning out 35 degrees, takes one plier handle in a 19.4 mm slot (widest handle 18 mm, measured); its side walls are 2 mm. Below the ring the front is open and the two side walls run on down to z = -95 at the same 2 mm: they only guide the hanging handle. Every edge is rounded, 0.8 mm where nothing larger is. The U in the plate is 16 mm, so its legs stay 3.7 mm. 23.4 x 68.2 x 105.7 mm, 15.6 cm3. Prints on its side with tree supports; see the docstring. Stress study: `dotf fab fea plier-holder`. |
-| `plier-holder-2` | Prototype, NOT DIMENSIONALLY VALIDATED | Second draft of `plier-holder`, after one PLA print of the first hung with its top standing off the board and cost a quarter of its filament in supports. Same hook, plate, slot and ring. The lower peg is a snap: two prongs 6.2 mm across with a 0.4 mm barb each, standing in a 3.5 mm pocket, that spring out behind the hole's rim and stay 0.1 mm squeezed in the 6.32 mm holes, so the plate is held to the board without the magnet (15.8 N/mm a prong and 2.3 % strain at the root as it goes in, computed; a detent, about 20 N to pull out, estimated). The body prints with no supports: one side wall and one leg, on the bed side; a 45 degree wedge (the haunch) closes the slot's back corner so the ring's upper side wall is a 24 mm bridge; cut corners and teardrop pockets. Only the hook and the prongs still need a small tree each (supports "on build plate only"). Costs: the slot is 24 mm front to back at full width, not 48; one guide wall; the ring's corner runs a quarter higher under the pry (sharp-edged model, computed). 23.4 x 68.2 x 105.7 mm, 13.5 cm3. Stress studies: `dotf fab fea plier-holder-2` and `plier-holder-2-snap`. |
+| `plier-holder` | Prototype, NOT DIMENSIONALLY VALIDATED | For the steel pegboard, one column wide (23.4 mm, 2 mm clear of the next). A plate on a hook and one short peg, 25.4 mm apart (measured), with an empty pocket for a 10 x 3 mm disc magnet between them. Each hole has a rim pressed back round it, 3 mm deep (measured), and the board stands 15.5 mm off the wall (measured), so the hook is a straight shank through the rim and an 8 mm quarter bend, 5.4 mm thick, with a domed end, reaching 13.7 mm behind the face: 0.23 mm of room hanging it on through the 6.32 mm holes of the smaller board and 0.31 through the 6.48 of the other (holes measured; room computed, side-section motion check). The lower peg is 5.8 mm at its root, tapers 5 degrees a side and ends in a dome; optional crush ribs (`rib`). A closed ring at the top, its front leaning out 35 degrees, takes one plier handle in a 19.4 mm slot (widest handle 18 mm, measured); its side walls are 2 mm. Below the ring the front is open and the two side walls run on down to z = -95 at the same 2 mm: they only guide the hanging handle. Every edge is rounded, 0.8 mm where nothing larger is. The U in the plate is 16 mm, so its legs stay 3.7 mm. 23.4 x 68.2 x 105.7 mm, 15.6 cm3. Prints on its side with tree supports; see the docstring. Stress study: `just fea plier-holder`. |
+| `plier-holder-2` | Prototype, NOT DIMENSIONALLY VALIDATED | Second draft of `plier-holder`, after one PLA print of the first hung with its top standing off the board and cost a quarter of its filament in supports. Same hook, plate, slot and ring. The lower peg is a snap: two prongs 6.2 mm across with a 0.4 mm barb each, standing in a 3.5 mm pocket, that spring out behind the hole's rim and stay 0.1 mm squeezed in the 6.32 mm holes, so the plate is held to the board without the magnet (15.8 N/mm a prong and 2.3 % strain at the root as it goes in, computed; a detent, about 20 N to pull out, estimated). The body prints with no supports: one side wall and one leg, on the bed side; a 45 degree wedge (the haunch) closes the slot's back corner so the ring's upper side wall is a 24 mm bridge; cut corners and teardrop pockets. Only the hook and the prongs still need a small tree each (supports "on build plate only"). Costs: the slot is 24 mm front to back at full width, not 48; one guide wall; the ring's corner runs a quarter higher under the pry (sharp-edged model, computed). 23.4 x 68.2 x 105.7 mm, 13.5 cm3. Stress studies: `just fea plier-holder-2` and `plier-holder-2-snap`. |
 | `plier-holder-2-coupon` | Prototype, NOT DIMENSIONALLY VALIDATED | The top 39 mm of `plier-holder-2`'s plate with its hook, magnet pocket and snap, 4.5 cm3: print it first, the same way up and with the same supports, to try the snap in both boards before printing the holder. |
 | `plier-rack-post` | Prototype, NOT DIMENSIONALLY VALIDATED | One screw's mount for the pegboard, 3.5 cm3: a post over one hole that takes a 6-32 flat head screw (25.4 mm by default, `screw_len`) expanding a printed anchor behind the hole's rim, with a tapered dovetail key on its face for a block of loops to slide onto. Stays on the board while blocks are swapped. Needs one anchor from `plier-rack-anchors`. Nothing printed yet |
 | `plier-rack-loops-1` | Prototype, NOT DIMENSIONALLY VALIDATED | One loop on two posts (slot 23.4 mm for handles up to 18 mm, measured; 14 mm high), the first holder's ring with the back leaning in to mirror the front. Slides down onto the posts' keys and wedges under its own weight; the keyways' 0.15 mm of room is assumed. Prints upright as it hangs, no supports, 6.0 cm3: the least to print to try the key |
@@ -209,7 +207,7 @@ The relief figures are decoration and do not hold the cable. Their shared pieces
 ## Printing
 
 Open the STL in Bambu Studio, choose the real printer and filament, check the layer preview, and
-send it by hand. Printer and filament details: see issue #56.
+send it by hand.
 
 `demo-plate.stl` arrives as a single object. Right-click it and choose Split, To Objects, to move
 or drop a part.

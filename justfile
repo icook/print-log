@@ -1,9 +1,8 @@
-# CAD as code (`dotf fab ...`): build123d models exported to STEP and STL for the slicer.
-# Runs from this directory (just modules cd to their source dir), so every path here is
-# relative. Layout and rationale: README.md.
+# CAD as code: build123d models exported to STEP and STL for the slicer.
+# Run `just` from this directory; every path here is relative. Layout and rationale: README.md.
 
 default:
-    @just --justfile {{justfile()}} --list fab
+    @just --justfile {{justfile()}} --list
 
 # Check models: valid solid, expected size, fit constraints. Four workers; `test -n 0` for one process.
 # One model while iterating: `test -k bend`

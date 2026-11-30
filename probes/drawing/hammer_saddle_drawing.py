@@ -4,7 +4,7 @@
 
 Sheet 1: third-angle front / top / right, hidden lines dashed, isometric, dimensions, legend, title block.
 Sheet 2: a 1:1 template to print on paper and lay against the real hammer.
-Outputs in build/probes/drawing/. Run from tools/fab.
+Outputs in build/probes/drawing/. Run from the repository root.
 """
 
 import sys

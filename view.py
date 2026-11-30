@@ -1,6 +1,6 @@
 """Show a registered model in the OCP viewer, and show it again whenever a model file changes.
 
-The viewer is a separate, long-running process (`dotf fab viewer`) with a page in the browser.
+The viewer is a separate, long-running process (`just viewer`) with a page in the browser.
 This script only sends geometry to it, so each resend keeps the camera where you left it.
 
     uv run python view.py wall-corner           send once

@@ -1,6 +1,6 @@
 """Rank the hammer saddle's design variants by the drop energy they take in (studies/hammer_saddle.py).
 
-Run from tools/fab (one solve per process; the host is shared, check `free -g` first):
+Run from the repository root (one solve per process; the host is shared, check `free -g` first):
 
     PYTHONPATH=.:tests uv run python probes/resilience/rank.py run "fillet 4" 1.5 [front|back|both]
     PYTHONPATH=.:tests uv run python probes/resilience/rank.py geometry
