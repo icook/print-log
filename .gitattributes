@@ -1,0 +1,15 @@
+# Published files are kept in Git LFS under archive/ only. svg stays text.
+archive/**/*.stl filter=lfs diff=lfs merge=lfs -text
+archive/**/*.step filter=lfs diff=lfs merge=lfs -text
+archive/**/*.stp filter=lfs diff=lfs merge=lfs -text
+archive/**/*.3mf filter=lfs diff=lfs merge=lfs -text
+archive/**/*.png filter=lfs diff=lfs merge=lfs -text
+archive/**/*.jpg filter=lfs diff=lfs merge=lfs -text
+archive/**/*.glb filter=lfs diff=lfs merge=lfs -text
+archive/**/*.pdf filter=lfs diff=lfs merge=lfs -text
+archive/**/*.dxf filter=lfs diff=lfs merge=lfs -text
+archive/**/*.frd filter=lfs diff=lfs merge=lfs -text
+archive/**/*.inp filter=lfs diff=lfs merge=lfs -text
+archive/**/*.npz filter=lfs diff=lfs merge=lfs -text
+archive/**/*.csv.gz filter=lfs diff=lfs merge=lfs -text
+archive/**/*.zip filter=lfs diff=lfs merge=lfs -text

@@ -1,0 +1,3 @@
+[lfs]
+	url = https://gitlab.ibcook.com/icook/print-log.git/info/lfs
+	pushurl = ssh://git@gitlab-ssh.home.ibcook.com/icook/print-log.git
